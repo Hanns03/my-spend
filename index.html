@@ -105,6 +105,18 @@ html[data-theme="light"] .forgot{background:#fff;border-color:#b9cdee}
 .warn{background:rgba(248,81,73,.15);border:1px solid var(--danger);color:var(--text);border-radius:12px;padding:10px 12px;font-size:14px;margin:6px 0 10px;line-height:1.4}
 .syncLine{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);justify-content:center;margin-top:4px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--text2)}
+
+/* 1.2: What I spend */
+.split{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:14px 0 6px;background:var(--line)}
+.leg{display:flex;justify-content:space-between;font-size:13px;color:var(--text2)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:0}
+.cr{display:flex;align-items:center;gap:8px;padding:8px 2px;font-size:15px}
+.cr .nm{width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr .bar{flex:1;height:12px;background:var(--line);border-radius:6px;overflow:hidden;display:flex}
+.cr .v{width:76px;text-align:right;font-weight:700}
+:root{--dadC:#bbdefb;--mineC:#f8bbd0}
+html[data-theme="light"]{--dadC:#90caf9;--mineC:#f48fb1}
+@media (prefers-color-scheme: light){html[data-theme="auto"]{--dadC:#90caf9;--mineC:#f48fb1}}
 /* sheets */
 #sheetWrap{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
 #sheetWrap[hidden]{display:none}
@@ -157,7 +169,7 @@ html[data-theme="light"] .forgot{background:#fff;border-color:#b9cdee}
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VERSION = '1.1.0, 16 Dec 2026';
+const VERSION = '1.2.0, 16 Dec 2026';
 const DBKEY = 'mySpend.db', THEMEKEY = 'mySpend.theme';
 const $ = (s) => document.querySelector(s);
 const now = () => Date.now();
@@ -210,10 +222,10 @@ function byNewest(a, b) { return (b.date + (b.time || '99')).localeCompare(a.dat
 function touch(r) { r.updated = Math.max(now(), (r.updated || 0) + 1); }
 
 // ---------- ui state ----------
-const ui = { tab: '', amt: '', cat: null, note: '', photo: null, lateDate: null, ticks: new Set(), open: new Set(), hideNotHome: false };
+const ui = { range: 'month', tab: '', amt: '', cat: null, note: '', photo: null, lateDate: null, ticks: new Set(), open: new Set(), hideNotHome: false };
 function defaultTab() { return isAnya() ? 'log' : 'topay'; }
 const TABS = {
-  anya: [['log', 'Log', '<path d="M12 5v14M5 12h14"/>'], ['dad', 'Dad pays', '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>'], ['mine', 'Mini pays', '<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/>'], ['more', 'More', '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>']],
+  anya: [['log', 'Log', '<path d="M12 5v14M5 12h14"/>'], ['dad', 'Dad pays', '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>'], ['mine', 'Mini pays', '<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/>'], ['spend', 'Spend', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'], ['more', 'More', '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>']],
   dad: [['topay', 'To pay', '<path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/>'], ['paid', 'Paid', '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>'], ['more', 'More', '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>']]
 };
 function renderTabs() {
@@ -229,7 +241,7 @@ function render() {
   document.documentElement.dataset.role = role() || 'none';
   if (!role()) { $('#view').innerHTML = welcomeView(); renderTabs(); return; }
   if (!ui.tab || !TABS[isAnya() ? 'anya' : 'dad'].some((t) => t[0] === ui.tab)) ui.tab = defaultTab();
-  const v = { log: logView, dad: anyaDadView, mine: mineView, topay: toPayView, paid: paidView, more: moreView }[ui.tab];
+  const v = { log: logView, dad: anyaDadView, mine: mineView, spend: spendView, topay: toPayView, paid: paidView, more: moreView }[ui.tab];
   $('#view').innerHTML = notHomeNote() + v();
   renderTabs();
   updateSyncUi();
@@ -327,6 +339,52 @@ function mineView() {
     h += `<div class="mon"><span>${d.toLocaleDateString('en-AU', { month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}</span><span>${money(sum(arr))}</span></div><div class="card">${arr.map((i) => itemRow(i)).join('')}</div>`;
   });
   return h;
+}
+
+
+// ---------- 1.2: What I spend (Anya's phone) ----------
+function rangeOf(kind, base) {
+  const t = base || new Date(); t.setHours(0, 0, 0, 0);
+  let start;
+  if (kind === 'week') { start = new Date(t); start.setDate(t.getDate() - ((t.getDay() + 6) % 7)); }
+  else if (kind === 'month') start = new Date(t.getFullYear(), t.getMonth(), 1);
+  else start = new Date(t.getFullYear(), t.getMonth() - 2, 1);
+  return { from: isoDate(start), to: isoDate(t), days: Math.round((t - start) / 86400000) + 1, start };
+}
+function spendIn(from, to) { return live().filter((i) => i.date >= from && i.date <= to); }
+function spendView() {
+  const r = rangeOf(ui.range), items = spendIn(r.from, r.to);
+  const dadT = sum(items.filter((i) => i.who === 'dad')), mineT = sum(items.filter((i) => i.who === 'mine')), tot = dadT + mineT;
+  const seg = [['week', 'Week'], ['month', 'Month'], ['3m', '3 months']].map(([v, l]) => `<button data-act="range" data-v="${v}" class="${ui.range === v ? 'onp' : ''}">${l}</button>`).join('');
+  const label = ui.range === 'week' ? 'This week' : ui.range === 'month' ? r.start.toLocaleDateString('en-AU', { month: 'long' }) + ' so far' : 'Since ' + r.start.toLocaleDateString('en-AU', { day: 'numeric', month: 'long' });
+  let h = `<div class="t">What I spend</div><div class="seg" style="margin-bottom:14px">${seg}</div>
+  <div class="tot"><b>${money(tot)}</b><span>${esc(label)}${tot ? ' · ' + money(tot / r.days) + ' a day' : ''}</span></div>`;
+  if (!tot) return h + `<div class="empty">Nothing logged ${ui.range === 'week' ? 'this week' : ui.range === 'month' ? 'this month' : 'in the last 3 months'} yet. Everything you log, Dad pays and Mini pays, adds up here.</div>`;
+  h += `<div class="split"><span style="width:${dadT / tot * 100}%;background:var(--dadC)"></span><span style="width:${mineT / tot * 100}%;background:var(--mineC)"></span></div>
+  <div class="leg"><span><i class="sw" style="background:var(--dadC)"></i>Dad pays ${money(dadT)}</span><span><i class="sw" style="background:var(--mineC)"></i>Mini pays ${money(mineT)}</span></div>`;
+  const by = new Map();
+  items.forEach((i) => { const k = i.cat; if (!by.has(k)) by.set(k, { d: 0, m: 0 }); by.get(k)[i.who === 'dad' ? 'd' : 'm'] += i.amt; });
+  const rows = [...by.entries()].sort((a, b) => (b[1].d + b[1].m) - (a[1].d + a[1].m));
+  const mx = rows.length ? rows[0][1].d + rows[0][1].m : 1;
+  h += '<div class="hd">By category</div><div class="card" style="padding:4px 12px">' + rows.map(([id, v]) => { const c = catById(id); return `<div class="cr"><span class="nm">${esc(c.emoji)} ${esc(c.name)}</span><span class="bar"><span style="width:${v.d / mx * 100}%;background:var(--dadC)"></span><span style="width:${v.m / mx * 100}%;background:var(--mineC)"></span></span><span class="v">${money(v.d + v.m)}</span></div>`; }).join('') + '</div>';
+  h += '<div class="hd">' + (ui.range === '3m' ? 'Each month' : ui.range === 'week' ? 'Compared with last week' : 'Compared with last month') + '</div><p class="note" style="padding-top:2px;font-size:15px;color:var(--text)">' + compareLine(r, tot) + '</p>';
+  return h;
+}
+function compareLine(r, tot) {
+  if (ui.range === '3m') {
+    const out = [];
+    for (let k = 0; k < 3; k++) { const a = new Date(r.start.getFullYear(), r.start.getMonth() + k, 1), b = new Date(a.getFullYear(), a.getMonth() + 1, 0); out.push(a.toLocaleDateString('en-AU', { month: 'long' }) + ' ' + money(sum(spendIn(isoDate(a), isoDate(b) > r.to ? r.to : isoDate(b))))); }
+    return out.join(' · ');
+  }
+  // the same number of days in the week or month before
+  const prevStart = new Date(r.start); if (ui.range === 'week') prevStart.setDate(prevStart.getDate() - 7); else prevStart.setMonth(prevStart.getMonth() - 1);
+  const prevEnd = new Date(prevStart); prevEnd.setDate(prevEnd.getDate() + r.days - 1);
+  const before = sum(spendIn(isoDate(prevStart), isoDate(prevEnd)));
+  const when = ui.range === 'week' ? 'last week' : prevStart.toLocaleDateString('en-AU', { month: 'long' });
+  if (!before && !live().some((i) => i.date < isoDate(r.start))) return 'Nothing logged before this to compare with yet.';
+  const diff = tot - before;
+  if (Math.abs(diff) < 50) return 'About the same as the same days ' + (ui.range === 'week' ? 'last week' : 'in ' + when) + ' (' + money(before) + ').';
+  return money(Math.abs(diff)) + (diff < 0 ? ' less' : ' more') + ' than the same days ' + (ui.range === 'week' ? 'last week' : 'in ' + when) + ' (' + money(before) + ').';
 }
 
 // ---------- Dad: To pay ----------
@@ -540,7 +598,7 @@ function moreView() {
 }
 function helpSheet() {
   openSheet(`<div class="sheetHead"><span style="width:60px"></span><b>How to use</b><button class="textBtn r" data-act="close">Done</button></div>
-  <div class="sheetText"><b>Anya</b><br>Type the amount, tap a category, then tap <b>Dad pays</b> or <b>Mini pays</b>. That saves it with today's date and time. Add a note or a receipt photo first if you like.<br><br>Forgot one? Tap <b>Add a forgotten one</b>, pick the day, then save it the same way.<br><br>Changed your mind? On the Dad pays or Mini pays tab, tap the item to change it, move it, or delete it. Once Dad has marked an item paid it is locked.<br><br>New category: tap <b>+ New</b> at the end of the categories.<br><br><b>Dad</b><br>To pay shows everything Anya saved as Dad pays, with the total. Send the money, tick the items (or Tick all), then tap <b>Mark paid</b>. They move to Paid as one payment, and Anya sees them as paid. Undo is offered straight after.</div>`);
+  <div class="sheetText"><b>Anya</b><br>Type the amount, tap a category, then tap <b>Dad pays</b> or <b>Mini pays</b>. That saves it with today's date and time. Add a note or a receipt photo first if you like.<br><br>Forgot one? Tap <b>Add a forgotten one</b>, pick the day, then save it the same way.<br><br>Changed your mind? On the Dad pays or Mini pays tab, tap the item to change it, move it, or delete it. Once Dad has marked an item paid it is locked.<br><br>New category: tap <b>+ New</b> at the end of the categories.<br><br>The <b>Spend</b> tab adds up everything you log (Dad pays and Mini pays) for this week, this month or the last 3 months, by category.<br><br><b>Dad</b><br>To pay shows everything Anya saved as Dad pays, with the total. Send the money, tick the items (or Tick all), then tap <b>Mark paid</b>. They move to Paid as one payment, and Anya sees them as paid. Undo is offered straight after.</div>`);
 }
 
 // ---------- version 1.1: the number on Dad's icon ----------
@@ -708,6 +766,7 @@ const ACTS = {
   changeRole() { openSheet(`<div class="sheetHead"><button class="textBtn l" data-act="close">Cancel</button><b>Whose phone is this?</b><span style="width:60px"></span></div><button class="btn pink" data-act="pickRole" data-role="anya">Anya's phone</button><button class="btn" data-act="pickRole" data-role="dad">Dad's phone</button><p class="note">Anya's phone opens on the Log. Dad's phone opens on To pay.</p>`); },
   pickRole(el) { db.meta.role = el.dataset.role; saveDb(true); writeSwCfg(); closeSheet(); ui.tab = ''; render(); },
   help() { helpSheet(); },
+  range(el) { ui.range = el.dataset.v; render(); },
   badgeOn() { badgeOn(); },
   badgeOff() { badgeOff(); },
   badgeTest() { badgeTest(); }
