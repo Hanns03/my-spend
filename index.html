@@ -157,7 +157,7 @@ html[data-theme="light"] .forgot{background:#fff;border-color:#b9cdee}
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VERSION = '1.0.1, 16 Dec 2026';
+const VERSION = '1.1.0, 16 Dec 2026';
 const DBKEY = 'mySpend.db', THEMEKEY = 'mySpend.theme';
 const $ = (s) => document.querySelector(s);
 const now = () => Date.now();
@@ -233,6 +233,7 @@ function render() {
   $('#view').innerHTML = notHomeNote() + v();
   renderTabs();
   updateSyncUi();
+  setBadge();
 }
 function standalone() { return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; }
 function notHomeNote() {
@@ -523,6 +524,7 @@ function moreView() {
       : `<button class="row" data-act="syncSetup"><span>Set up sync</span><span class="v">›</span></button>`}
   </div>
   <p class="note">${isAnya() ? 'Only your Dad pays items, the payments and the categories go to Dad. Mini pays items never leave this phone.' : 'Dad pays items, payments and categories are kept in your Google Sheet. Anya\'s Mini pays items never come here.'}</p>
+  ${isAnya() ? '' : badgeSection()}
   <div class="mhead">Categories</div>
   <div class="card"><button class="row" data-act="cats"><span>Add, rename, hide or reorder</span><span class="v">${liveCats().length} ›</span></button></div>
   <div class="mhead">Backup</div>
@@ -539,6 +541,87 @@ function moreView() {
 function helpSheet() {
   openSheet(`<div class="sheetHead"><span style="width:60px"></span><b>How to use</b><button class="textBtn r" data-act="close">Done</button></div>
   <div class="sheetText"><b>Anya</b><br>Type the amount, tap a category, then tap <b>Dad pays</b> or <b>Mini pays</b>. That saves it with today's date and time. Add a note or a receipt photo first if you like.<br><br>Forgot one? Tap <b>Add a forgotten one</b>, pick the day, then save it the same way.<br><br>Changed your mind? On the Dad pays or Mini pays tab, tap the item to change it, move it, or delete it. Once Dad has marked an item paid it is locked.<br><br>New category: tap <b>+ New</b> at the end of the categories.<br><br><b>Dad</b><br>To pay shows everything Anya saved as Dad pays, with the total. Send the money, tick the items (or Tick all), then tap <b>Mark paid</b>. They move to Paid as one payment, and Anya sees them as paid. Undo is offered straight after.</div>`);
+}
+
+// ---------- version 1.1: the number on Dad's icon ----------
+// Dad's phone subscribes to Web Push. When Anya adds a Dad pays item, the Google script sends an empty push;
+// sw.js asks the script for the count, sets the icon number and shows a short notification (Apple requires one).
+const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+function badgeState() {
+  if (!pushOk()) return 'unsupported';
+  if (!standalone() && location.hostname !== 'localhost') return 'notHome';
+  if (Notification.permission === 'denied') return 'denied';
+  return db.meta.push && db.meta.push.on && Notification.permission === 'granted' ? 'on' : 'off';
+}
+function badgeSection() {
+  const st = badgeState();
+  let body;
+  if (st === 'on') body = `<div class="row"><span>On for this phone</span><span class="v" style="color:var(--greenText)">✓</span></div><button class="row" data-act="badgeTest"><span>Send a test</span><span class="v">›</span></button><button class="row" data-act="badgeOff"><span style="color:var(--danger)">Turn it off</span></button>`;
+  else if (!syncCfg()) body = '<div class="row"><span class="v">Set up sync first.</span></div>';
+  else if (st === 'unsupported') body = '<div class="row"><span class="v">This phone or browser can\'t show it. It needs iOS 16.4 or later and My Spend opened from its Home Screen icon.</span></div>';
+  else if (st === 'notHome') body = '<div class="row"><span class="v">Open My Spend from its Home Screen icon to turn this on.</span></div>';
+  else if (st === 'denied') body = '<div class="row"><span class="v">Notifications are off for My Spend. Turn them on in the iPhone Settings > Notifications > My Spend, then come back here.</span></div>';
+  else body = '<button class="row" data-act="badgeOn"><span>Turn on</span><span class="v">›</span></button>';
+  return `<div class="mhead">Number on the icon</div><div class="card">${body}</div>
+  <p class="note">Shows how many items are waiting on the My Spend icon. Each time Anya adds a Dad pays item you also get a short notification (Apple's rule for web apps). You can turn its sound off in Settings > Notifications > My Spend.</p>`;
+}
+const b64u = (buf) => btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function b64uBytes(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); }
+async function writeSwCfg() {
+  try {
+    const c = await caches.open('my-spend-cfg'), cfg = syncCfg();
+    if (cfg && role() === 'dad') await c.put('./cfg', new Response(JSON.stringify({ url: cfg.url, key: cfg.key })));
+    else await c.delete('./cfg');
+  } catch (e) {}
+}
+async function badgeOn() {
+  const cfg = syncCfg(); if (!cfg) return;
+  let perm;
+  try { perm = await Notification.requestPermission(); } catch (e) { perm = 'default'; }
+  if (perm !== 'granted') { render(); toast(perm === 'denied' ? 'Notifications are blocked. Turn them on in Settings > Notifications > My Spend.' : 'Tap Allow when your phone asks, to show the number.'); return; }
+  toast('Turning it on…');
+  try {
+    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']);
+    const jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
+    const pubRaw = new Uint8Array([4, ...b64uBytes(jwk.x), ...b64uBytes(jwk.y)]);
+    const k = await callSync(cfg.url, { action: 'pushKey', key: cfg.key, pub: b64u(pubRaw), d: jwk.d });
+    if (!k.ok) { toast(k.error === 'badaction' ? 'The Google script needs the version 2 update first (see the guide).' : syncErrorText(k.error)); return; }
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (sub) {
+      const have = sub.options && sub.options.applicationServerKey ? b64u(sub.options.applicationServerKey) : '';
+      if (have !== k.pub) { await sub.unsubscribe().catch(() => {}); sub = null; }
+    }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(k.pub) });
+    const r = await callSync(cfg.url, { action: 'pushSub', key: cfg.key, sub: sub.toJSON(), name: (/iPhone/.test(navigator.userAgent) ? 'iPhone' : /Mac/.test(navigator.userAgent) ? 'Mac' : 'Computer') });
+    if (!r.ok) { toast(syncErrorText(r.error)); return; }
+    db.meta.push = { on: true, endpoint: sub.endpoint }; saveDb(true);
+    await writeSwCfg(); setBadge(); render();
+    toast('The number is on. Tap Send a test to check it.');
+  } catch (e) { toast("Couldn't turn it on (" + (e && e.message ? e.message : e) + ')'); }
+}
+async function badgeOff() {
+  const cfg = syncCfg();
+  try {
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if (sub) { if (cfg) await callSync(cfg.url, { action: 'pushUnsub', key: cfg.key, endpoint: sub.endpoint }); await sub.unsubscribe(); }
+  } catch (e) {}
+  delete db.meta.push; saveDb(true);
+  try { if (navigator.clearAppBadge) await navigator.clearAppBadge(); } catch (e) {}
+  render(); toast('The number on the icon is off.');
+}
+async function badgeTest() {
+  const cfg = syncCfg(); if (!cfg) return;
+  toast('Sending a test…');
+  const r = await callSync(cfg.url, { action: 'pushTest', key: cfg.key });
+  if (!r.ok) toast(syncErrorText(r.error));
+  else if (r.sent) toast('Test sent. A notification should arrive in a few seconds.');
+  else toast(r.devices ? "Google couldn't reach your phone. Try Turn it off, then Turn on again." : 'No phone has the number turned on yet.');
+}
+function setBadge() {
+  if (role() !== 'dad' || !navigator.setAppBadge || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const n = toPay().length;
+  (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
 }
 
 // ---------- sheets and toasts ----------
@@ -609,7 +692,7 @@ const ACTS = {
   copyInvite(el) { copyText(el.dataset.which === 'code' ? inviteCode : inviteMsg, el.dataset.which === 'code' ? 'Sync code copied.' : 'Invitation copied.'); },
   shareInvite() { navigator.share({ text: inviteMsg }).catch(() => {}); },
   stopSync() { openSheet(`<div class="sheetHead"><button class="textBtn l" data-act="close">Cancel</button><b>Stop syncing?</b><span style="width:60px"></span></div><p class="sheetText">This phone stops sending and getting changes. Everything already on it stays. You can set up sync again later with a sync code.</p><button class="btn red" data-act="doStopSync">Stop syncing</button>`); },
-  doStopSync() { delete db.meta.sync; saveDb(true); closeSheet(); render(); toast('Sync is off on this phone.'); },
+  doStopSync() { if (db.meta.push) badgeOff(); delete db.meta.sync; saveDb(true); writeSwCfg(); closeSheet(); render(); toast('Sync is off on this phone.'); },
   syncPaste: async () => { try { const t = await navigator.clipboard.readText(); if (t) $('#syncIn').value = t; } catch (e) { $('#syncErr').textContent = 'Press and hold in the box below, then tap Paste.'; } },
   syncGo: async (el) => {
     if (el.disabled) return;
@@ -623,8 +706,11 @@ const ACTS = {
   backup() { backup(); },
   restore() { $('#fileIn').click(); },
   changeRole() { openSheet(`<div class="sheetHead"><button class="textBtn l" data-act="close">Cancel</button><b>Whose phone is this?</b><span style="width:60px"></span></div><button class="btn pink" data-act="pickRole" data-role="anya">Anya's phone</button><button class="btn" data-act="pickRole" data-role="dad">Dad's phone</button><p class="note">Anya's phone opens on the Log. Dad's phone opens on To pay.</p>`); },
-  pickRole(el) { db.meta.role = el.dataset.role; saveDb(true); closeSheet(); ui.tab = ''; render(); },
-  help() { helpSheet(); }
+  pickRole(el) { db.meta.role = el.dataset.role; saveDb(true); writeSwCfg(); closeSheet(); ui.tab = ''; render(); },
+  help() { helpSheet(); },
+  badgeOn() { badgeOn(); },
+  badgeOff() { badgeOff(); },
+  badgeTest() { badgeTest(); }
 };
 let ev_inItem = false;
 document.addEventListener('click', (ev) => { ev_inItem = false; }, true);
@@ -847,6 +933,7 @@ async function connectSync(text) {
   }
   if (!role()) db.meta.role = p.role || 'dad';
   db.meta.sync = { url: p.url, key, cursor: 0, last: 0 };
+  writeSwCfg();
   db.items.concat(db.pays, db.cats).forEach((r) => { delete r.su; });
   saveDb(true);
   await syncNow();
@@ -935,10 +1022,10 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', app
 const ICON_SVG = '<svg viewBox="0 0 100 100" width="100%" height="100%"><rect width="100" height="100" fill="#f8bbd0"/><path d="M27 16h46v68l-7.6-5-7.7 5-7.7-5-7.7 5-7.6-5-7.7 5z" fill="#fff"/><text x="50" y="58" font-family="-apple-system,Inter,sans-serif" font-weight="800" font-size="34" text-anchor="middle" fill="#e0568f">$</text><rect x="35" y="66" width="30" height="3.5" rx="1.7" fill="#f3c6d8"/><rect x="35" y="26" width="30" height="3.5" rx="1.7" fill="#f3c6d8"/></svg>';
 
 // ---------- start ----------
-loadDb(); applyTheme(); render();
+loadDb(); applyTheme(); render(); writeSwCfg();
 $('#loading').remove();
 if (syncCfg()) syncNow();
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
     const check = () => reg.update().catch(() => {});
     setTimeout(check, 1500);
