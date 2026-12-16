@@ -60,6 +60,7 @@ input,textarea,select{font:inherit;color:var(--text)}
 .big:active{transform:scale(.98)}
 .bd{background:var(--blue);color:#fff}
 .bm{background:var(--pink);color:var(--pinkText)}
+html[data-role="anya"] .bd,html[data-role="anya"] .seg button.on{background:#bbdefb;color:#0d3a66} /* 1.0.1: Anya asked for a lighter, baby blue Dad pays */
 .forgot{margin-top:10px;width:100%;height:48px;border:1.5px solid #3a4a66;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:600;color:var(--blueText);background:#141b27}
 html[data-theme="light"] .forgot{background:#fff;border-color:#b9cdee}
 @media (prefers-color-scheme: light){html[data-theme="auto"] .forgot{background:#fff;border-color:#b9cdee}}
@@ -156,7 +157,7 @@ html[data-theme="light"] .forgot{background:#fff;border-color:#b9cdee}
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VERSION = '1.0.0, 16 Dec 2026';
+const VERSION = '1.0.1, 16 Dec 2026';
 const DBKEY = 'mySpend.db', THEMEKEY = 'mySpend.theme';
 const $ = (s) => document.querySelector(s);
 const now = () => Date.now();
