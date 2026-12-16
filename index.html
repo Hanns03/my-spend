@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en-AU" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="My Spend">
+<meta id="themeColor" name="theme-color" content="#0e1014">
+<title>My Spend</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#0e1014;--card:#1a1d24;--card2:#1d2129;--line:#262a33;--line2:#2b303a;--text:#eef0f4;--text2:#8a909c;--blue:#2f7ff0;--blueText:#4ea1ff;--green:#2e9d4f;--greenText:#3fbf6a;--danger:#f85149;--amber:#ffd166;--amberBg:#5a4300;
+  --pink:#f8bbd0;--pinkText:#5a1a36;--pinkLine:#f8bbd0;--pinkSel:#3a2030;--tabbar:#16191f;--sheet:#16191f;--shadow:none;--accent:var(--blueText);--selBg:#22324a;--selLine:#4ea1ff}
+html[data-theme="light"]{--bg:#f5f6f8;--card:#ffffff;--card2:#ffffff;--line:#e2e4e8;--line2:#dde0e6;--text:#15171c;--text2:#6b7280;--blueText:#2f7ff0;--greenText:#23853f;--amberBg:#fff1c2;--amber:#7a5200;
+  --pink:#f48fb1;--pinkText:#ffffff;--pinkLine:#e0568f;--pinkSel:#fde4ee;--tabbar:#ffffff;--sheet:#ffffff;--shadow:0 1px 2px rgba(0,0,0,.08);--selBg:#e6f0ff;--selLine:#2f7ff0}
+@media (prefers-color-scheme: light){html[data-theme="auto"]{--bg:#f5f6f8;--card:#ffffff;--card2:#ffffff;--line:#e2e4e8;--line2:#dde0e6;--text:#15171c;--text2:#6b7280;--blueText:#2f7ff0;--greenText:#23853f;--amberBg:#fff1c2;--amber:#7a5200;
+  --pink:#f48fb1;--pinkText:#ffffff;--pinkLine:#e0568f;--pinkSel:#fde4ee;--tabbar:#ffffff;--sheet:#ffffff;--shadow:0 1px 2px rgba(0,0,0,.08);--selBg:#e6f0ff;--selLine:#2f7ff0}}
+html[data-role="anya"]{--accent:var(--pinkLine);--selBg:var(--pinkSel);--selLine:var(--pinkLine)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea,select{font:inherit;color:var(--text)}
+#loading{position:fixed;inset:0;background:#0e1014;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:100;color:#eef0f4;font-weight:700;font-size:20px}
+#loading .lg{width:84px;height:84px;border-radius:20px;background:#f8bbd0;display:flex;align-items:center;justify-content:center}
+#main{position:fixed;left:0;right:0;top:0;bottom:calc(64px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 8px) 16px 24px}
+#main.noTabs{bottom:0}
+.wrap{max-width:520px;margin:0 auto}
+#tabs{position:fixed;left:0;right:0;bottom:0;height:calc(64px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--tabbar);border-top:1px solid var(--line);display:flex;justify-content:space-around;z-index:20}
+#tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--text2);position:relative}
+#tabs button svg{width:25px;height:25px}
+#tabs button.on{color:var(--accent)}
+#tabs .cnt{position:absolute;top:6px;left:calc(50% + 6px);background:var(--danger);color:#fff;font-size:11px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 5px}
+.t{font-size:28px;font-weight:800;margin:6px 0 10px}
+.muted{color:var(--text2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.stamp{font-size:13px;text-align:center;color:var(--text2);margin-top:2px;min-height:18px}
+.late{display:flex;align-items:center;gap:8px;background:var(--selBg);border:1.5px solid var(--selLine);border-radius:12px;padding:8px 10px;font-size:15px;margin:2px 0 0}
+.late b{flex:1}
+.late button{color:var(--accent);font-weight:600;padding:2px 6px}
+.amt{font-size:64px;font-weight:800;text-align:center;letter-spacing:-1px;margin:0 0 2px;line-height:1.1}
+.amt small{font-size:34px;color:var(--text2);vertical-align:18px;margin-right:2px}
+.amt.blank{color:var(--text2)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:8px 0 10px}
+.chip{background:var(--card);border:1px solid var(--line2);border-radius:20px;padding:7px 11px;font-size:14px;box-shadow:var(--shadow)}
+.chip.sel{background:var(--selBg);border:2px solid var(--selLine);padding:6px 10px}
+.chip.add{border-style:dashed;color:var(--accent)}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.k{background:var(--card2);border-radius:14px;height:54px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:600;box-shadow:var(--shadow)}
+.k:active{opacity:.6}
+.extras{display:flex;gap:8px;margin:10px 0}
+.extras button{flex:1;background:var(--card);border:1px dashed var(--line2);border-radius:12px;padding:10px 6px;font-size:14px;color:var(--text2);text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.extras button.has{border-style:solid;border-color:var(--selLine);color:var(--text)}
+.two{display:flex;gap:10px}
+.big{flex:1;border-radius:16px;height:64px;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:800}
+.big:active{transform:scale(.98)}
+.bd{background:var(--blue);color:#fff}
+.bm{background:var(--pink);color:var(--pinkText)}
+.forgot{margin-top:10px;width:100%;height:48px;border:1.5px solid #3a4a66;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:600;color:var(--blueText);background:#141b27}
+html[data-theme="light"] .forgot{background:#fff;border-color:#b9cdee}
+@media (prefers-color-scheme: light){html[data-theme="auto"] .forgot{background:#fff;border-color:#b9cdee}}
+.tot{text-align:center;margin:4px 0 12px}.tot b{font-size:52px;font-weight:800;display:block;letter-spacing:-1px}.tot span{font-size:14px;color:var(--text2)}
+.hd{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--text2);margin:14px 4px 6px;text-transform:uppercase;letter-spacing:.5px}
+.hd button{color:var(--accent);text-transform:none;font-size:15px;letter-spacing:0;padding:4px 0 4px 10px}
+.item{display:flex;align-items:center;gap:11px;padding:11px 12px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.item:last-child{border-bottom:none}
+.tick{width:28px;height:28px;border-radius:50%;border:2px solid #4a505c;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:15px}
+.tick.on{background:var(--greenText);border-color:var(--greenText)}
+.ic{font-size:22px;width:28px;text-align:center;flex:none}
+.it{flex:1;font-size:16px;min-width:0}.it small{display:block;font-size:12.5px;color:var(--text2);margin-top:2px;overflow:hidden;text-overflow:ellipsis}
+.am{font-size:17px;font-weight:700;white-space:nowrap}
+.chg{font-size:11px;background:var(--amberBg);color:var(--amber);border-radius:6px;padding:1px 6px;margin-left:5px;vertical-align:1px}
+.cam{font-size:18px;padding:6px;margin:-6px 0}
+.pay{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));height:60px;border-radius:16px;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;z-index:15;max-width:520px;margin:0 auto;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.padBottom{height:80px}
+.mon{font-size:13px;color:var(--text2);margin:16px 4px 6px;display:flex;justify-content:space-between;text-transform:uppercase;letter-spacing:.5px}
+.pc{padding:14px;margin-bottom:10px;width:100%;text-align:left;display:block}
+.pr{display:flex;justify-content:space-between;align-items:center}
+.pr b{font-size:22px}
+.badge{font-size:12px;background:#1e3a26;color:#5fd585;border-radius:8px;padding:2px 8px}
+.sm{font-size:13px;color:var(--text2);margin-top:3px}
+.open{margin-top:10px;border-top:1px solid var(--line)}
+.open .item{padding:9px 2px}
+.empty{text-align:center;color:var(--text2);padding:30px 16px;font-size:15px;line-height:1.5}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:52px;border-radius:14px;background:var(--blue);color:#fff;font-size:17px;font-weight:700;margin-top:10px}
+.btn.plain{background:var(--card);color:var(--text);border:1px solid var(--line2)}
+.btn.pink{background:var(--pink);color:var(--pinkText)}
+.btn.red{background:transparent;color:var(--danger);border:1px solid var(--line2)}
+.btn.green{background:var(--green)}
+.btn:disabled{opacity:.5}
+.mhead{font-size:13px;color:var(--text2);margin:20px 4px 6px;text-transform:uppercase;letter-spacing:.5px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;border-bottom:1px solid var(--line);width:100%;text-align:left;font-size:16px}
+.row:last-child{border-bottom:none}
+.row .v{color:var(--text2);font-size:15px}
+.seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{flex:1;padding:9px 4px;border-radius:9px;font-size:14px;font-weight:600;color:var(--text2)}
+.seg button.on{background:var(--blue);color:#fff}
+.seg button.onp{background:var(--pink);color:var(--pinkText)}
+.note{font-size:14px;color:var(--text2);line-height:1.45;padding:10px 4px}
+.warn{background:rgba(248,81,73,.15);border:1px solid var(--danger);color:var(--text);border-radius:12px;padding:10px 12px;font-size:14px;margin:6px 0 10px;line-height:1.4}
+.syncLine{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);justify-content:center;margin-top:4px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--text2)}
+/* sheets */
+#sheetWrap{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+#sheetWrap[hidden]{display:none}
+#sheet{background:var(--sheet);width:100%;max-width:560px;max-height:92%;overflow-y:auto;border-radius:22px 22px 0 0;padding:14px 18px calc(20px + env(safe-area-inset-bottom))}
+.sheetHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:17px}
+.sheetHead b{font-size:18px}
+.textBtn{color:var(--accent);font-weight:600;padding:6px 2px;min-width:60px}
+.textBtn.l{text-align:left;font-weight:400}.textBtn.r{text-align:right}
+.fld{display:block;margin:12px 0}
+.fld>span{display:block;font-size:13px;color:var(--text2);margin:0 2px 5px}
+.fld input,.fld textarea,.fld select{width:100%;background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:12px;font-size:17px}
+.fld textarea{resize:none}
+.fld small{display:block;font-size:13px;color:var(--text2);margin:5px 2px 0;line-height:1.4}
+.emojis{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:4px}
+.emojis button{font-size:24px;height:42px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.emojis button.sel{border:2px solid var(--selLine);background:var(--selBg)}
+.sheetText{font-size:15px;line-height:1.45;margin:6px 2px}
+.err{color:var(--danger);font-size:14px;margin:6px 2px;min-height:4px}
+.lock{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:15px;line-height:1.45;margin:8px 0}
+/* toast */
+#toast{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:45;background:#2b2f38;color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;font-size:15px;max-width:520px;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,.4);transition:opacity .3s}
+#toast[hidden]{display:none}
+#toast span{flex:1;line-height:1.35}
+#toast button{background:var(--blue);color:#fff;font-weight:700;border-radius:10px;padding:9px 14px}
+/* photo viewer */
+#viewer{position:fixed;inset:0;z-index:70;background:#000;display:flex;flex-direction:column}
+#viewer[hidden]{display:none}
+#vTop{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;color:#fff}
+#vClose{color:#fff;font-size:30px;width:44px;height:44px}
+#vBody{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center}
+#vBody img{max-width:100%;max-height:100%}
+#vBody.zoom{display:block}#vBody.zoom img{max-width:none;max-height:none;width:200%}
+.vMsg{color:#ccc;padding:30px;text-align:center;line-height:1.5}
+.welcome{text-align:center;padding-top:40px}
+.welcome .lg{width:96px;height:96px;border-radius:22px;margin:0 auto 18px;overflow:hidden}
+.welcome h1{font-size:30px;margin-bottom:8px}
+.ver{text-align:center;font-size:13px;color:var(--text2);margin:22px 0 10px}
+.notHome{background:rgba(248,81,73,.15);border:1px solid var(--danger);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:8px;display:flex;gap:10px;align-items:center;line-height:1.35}
+.notHome button{color:var(--text2);font-size:20px}
+</style>
+</head>
+<body>
+<div id="loading"><div class="lg"><svg width="60" height="60" viewBox="0 0 100 100"><path d="M27 16h46v68l-7.6-5-7.7 5-7.7-5-7.7 5-7.6-5-7.7 5z" fill="#fff"/><text x="50" y="58" font-family="-apple-system,Inter,sans-serif" font-weight="800" font-size="34" text-anchor="middle" fill="#e0568f">$</text></svg></div>My Spend</div>
+<main id="main"><div class="wrap" id="view"></div></main>
+<nav id="tabs" hidden></nav>
+<div id="sheetWrap" hidden><div id="sheet"></div></div>
+<div id="toast" hidden><span id="toastMsg"></span><button id="toastBtn" hidden>Undo</button></div>
+<div id="viewer" hidden><div id="vTop"><span id="vName"></span><button id="vClose" aria-label="Close">×</button></div><div id="vBody"></div></div>
+<input type="file" id="photoIn" accept="image/*" hidden>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+<script>
+'use strict';
+const VERSION = '1.0.0, 16 Dec 2026';
+const DBKEY = 'mySpend.db', THEMEKEY = 'mySpend.theme';
+const $ = (s) => document.querySelector(s);
+const now = () => Date.now();
+const uid = () => now().toString(36) + Math.random().toString(36).slice(2, 8);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const money = (c) => '$' + (Math.round(c) / 100).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pad = (n) => String(n).padStart(2, '0');
+const isoDate = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => isoDate(new Date());
+const parseDate = (s) => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); };
+function dayLabel(s) {
+  const t = today(), y = isoDate(new Date(now() - 86400000));
+  if (s === t) return 'Today'; if (s === y) return 'Yesterday';
+  const d = parseDate(s), o = { weekday: 'short', day: 'numeric', month: 'short' };
+  if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric';
+  return d.toLocaleDateString('en-AU', o).replace(',', '');
+}
+function timeLabel(hm) { if (!hm) return ''; let [h, m] = hm.split(':').map(Number); const ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + ':' + pad(m) + ' ' + ap; }
+function whenLabel(it) { return dayLabel(it.date) + (it.time ? ' ' + timeLabel(it.time) : it.late ? ' · added later' : ''); }
+function stampLabel(t) { const d = new Date(t); return dayLabel(isoDate(d)) + ', ' + timeLabel(pad(d.getHours()) + ':' + pad(d.getMinutes())); }
+
+// ---------- data ----------
+const DEFAULT_CATS = [['c-food', 'Food', '🍔'], ['c-transport', 'Transport', '🚌'], ['c-haircut', 'Haircut', '✂️'], ['c-entertainment', 'Entertainment', '🎬'], ['c-groceries', 'Groceries', '🛒'], ['c-uni', 'Uni', '🎓'], ['c-other', 'Other', '•••']];
+let db;
+function freshDb() { return { app: 'my-spend', v: 1, meta: {}, items: [], pays: [], cats: DEFAULT_CATS.map(([id, name, emoji], i) => ({ id, name, emoji, pos: i, hidden: false, updated: 1 })) }; }
+function loadDb() {
+  try { db = JSON.parse(localStorage.getItem(DBKEY)); } catch (e) { db = null; }
+  if (!db || db.app !== 'my-spend') db = freshDb();
+  for (const k of ['items', 'pays', 'cats']) if (!Array.isArray(db[k])) db[k] = [];
+  if (!db.meta) db.meta = {};
+}
+let saveTimer = null;
+function saveDb(noSync) {
+  try { localStorage.setItem(DBKEY, JSON.stringify(db)); } catch (e) { toast("Couldn't save on this phone. Storage may be full."); }
+  if (!noSync) scheduleSync();
+}
+const role = () => db.meta.role || '';
+const isAnya = () => role() === 'anya';
+const liveCats = () => db.cats.filter((c) => !c.deleted).sort((a, b) => (a.pos || 0) - (b.pos || 0));
+const shownCats = () => liveCats().filter((c) => !c.hidden);
+const catById = (id) => db.cats.find((c) => c.id === id) || { name: 'Other', emoji: '•••' };
+const live = () => db.items.filter((i) => !i.deleted);
+const dadItems = () => live().filter((i) => i.who === 'dad');
+const toPay = () => dadItems().filter((i) => i.status !== 'paid').sort(byNewest);
+const mineItems = () => live().filter((i) => i.who === 'mine').sort(byNewest);
+const livePays = () => db.pays.filter((p) => !p.deleted).sort((a, b) => b.at - a.at);
+const sum = (arr) => arr.reduce((t, i) => t + (i.amt || 0), 0);
+function byNewest(a, b) { return (b.date + (b.time || '99')).localeCompare(a.date + (a.time || '99')) || (b.created || 0) - (a.created || 0); }
+function touch(r) { r.updated = Math.max(now(), (r.updated || 0) + 1); }
+
+// ---------- ui state ----------
+const ui = { tab: '', amt: '', cat: null, note: '', photo: null, lateDate: null, ticks: new Set(), open: new Set(), hideNotHome: false };
+function defaultTab() { return isAnya() ? 'log' : 'topay'; }
+const TABS = {
+  anya: [['log', 'Log', '<path d="M12 5v14M5 12h14"/>'], ['dad', 'Dad pays', '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>'], ['mine', 'Mini pays', '<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/>'], ['more', 'More', '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>']],
+  dad: [['topay', 'To pay', '<path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/>'], ['paid', 'Paid', '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>'], ['more', 'More', '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>']]
+};
+function renderTabs() {
+  const t = $('#tabs');
+  if (!role()) { t.hidden = true; $('#main').classList.add('noTabs'); return; }
+  t.hidden = false; $('#main').classList.remove('noTabs');
+  const n = toPay().length;
+  t.innerHTML = TABS[isAnya() ? 'anya' : 'dad'].map(([id, label, path]) => `<button data-tab="${id}" class="${ui.tab === id ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>${label}${(id === 'topay' && n) ? `<span class="cnt">${n}</span>` : ''}</button>`).join('');
+}
+$('#tabs').addEventListener('click', (ev) => { const b = ev.target.closest('[data-tab]'); if (!b) return; ui.tab = b.dataset.tab; render(); $('#main').scrollTop = 0; });
+
+function render() {
+  document.documentElement.dataset.role = role() || 'none';
+  if (!role()) { $('#view').innerHTML = welcomeView(); renderTabs(); return; }
+  if (!ui.tab || !TABS[isAnya() ? 'anya' : 'dad'].some((t) => t[0] === ui.tab)) ui.tab = defaultTab();
+  const v = { log: logView, dad: anyaDadView, mine: mineView, topay: toPayView, paid: paidView, more: moreView }[ui.tab];
+  $('#view').innerHTML = notHomeNote() + v();
+  renderTabs();
+  updateSyncUi();
+}
+function standalone() { return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; }
+function notHomeNote() {
+  if (standalone() || ui.hideNotHome || location.hostname === 'localhost') return '';
+  return '<div class="notHome"><span>Open My Spend from its Home Screen icon. In a browser tab your entries may be cleared by the browser.</span><button data-act="hideNotHome" aria-label="Hide">×</button></div>';
+}
+
+// ---------- welcome ----------
+function welcomeView() {
+  return `<div class="welcome"><div class="lg">${ICON_SVG}</div><h1>My Spend</h1><p class="muted" style="margin-bottom:26px">Whose phone is this?</p>
+  <button class="btn pink" data-act="setRole" data-role="anya">Anya's phone</button>
+  <button class="btn" data-act="setRole" data-role="dad">Dad's phone</button>
+  <p class="note" style="margin-top:18px">Anya logs what she spends. Dad sees the "Dad pays" items and pays them back. You can change this later in More.</p>
+  <button class="btn plain" data-act="syncSetup" style="margin-top:20px">I have an invitation (connect to sync)</button></div>`;
+}
+
+// ---------- Anya: log ----------
+function amtCents(s) { if (!s) return 0; const n = Number(s); return isFinite(n) ? Math.round(n * 100) : 0; }
+function amtShow(s) {
+  if (!s) return '0.00';
+  const [i, d] = s.split('.');
+  const ii = Number(i || '0').toLocaleString('en-AU');
+  return d === undefined ? ii : ii + '.' + d;
+}
+function logView() {
+  const late = ui.lateDate;
+  const chips = shownCats().map((c) => `<button class="chip${ui.cat === c.id ? ' sel' : ''}" data-act="cat" data-id="${c.id}">${esc(c.emoji)} ${esc(c.name)}</button>`).join('') + '<button class="chip add" data-act="newCat">+ New</button>';
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map((k) => `<button class="k" data-act="key" data-k="${k}" aria-label="${k === '⌫' ? 'Delete' : k}">${k}</button>`).join('');
+  return `${late ? `<div class="late"><span>📅</span><b>Forgotten one: ${esc(dayLabel(late))}</b><button data-act="forgot">Change</button><button data-act="lateOff" aria-label="Cancel forgotten one">✕</button></div>` : `<div class="stamp" id="stamp">${esc(stampLabel(now()))}</div>`}
+  <div class="amt${ui.amt ? '' : ' blank'}" id="amt"><small>$</small>${amtShow(ui.amt)}</div>
+  <div class="chips">${chips}</div>
+  <div class="kp">${keys}</div>
+  <div class="extras"><button data-act="note" class="${ui.note ? 'has' : ''}">✎ ${ui.note ? esc(ui.note) : 'Add a note'}</button><button data-act="receipt" class="${ui.photo ? 'has' : ''}">📷 ${ui.photo ? 'Receipt ✓' : 'Receipt'}</button></div>
+  <div class="two"><button class="big bd" data-act="save" data-who="dad">Dad pays</button><button class="big bm" data-act="save" data-who="mine">Mini pays</button></div>
+  ${late ? '' : '<button class="forgot" data-act="forgot">📅 Add a forgotten one</button>'}
+  <div class="syncLine" id="syncLine"></div>`;
+}
+function pressKey(k) {
+  let s = ui.amt;
+  if (k === '⌫') s = s.slice(0, -1);
+  else if (k === '.') { if (!s.includes('.')) s = (s || '0') + '.'; }
+  else {
+    const [i, d] = s.split('.');
+    if (d !== undefined) { if (d.length < 2) s += k; }
+    else if ((i || '').length < 6) s = (s === '0' ? '' : s) + k;
+  }
+  ui.amt = s;
+  const el = $('#amt'); if (el) { el.innerHTML = '<small>$</small>' + amtShow(s); el.classList.toggle('blank', !s); }
+}
+function saveEntry(who) {
+  const amt = amtCents(ui.amt);
+  if (!amt) { toast('Type the amount first.'); return; }
+  if (!ui.cat || !db.cats.some((c) => c.id === ui.cat && !c.deleted)) { toast('Tap a category first.'); return; }
+  const d = new Date(), late = !!ui.lateDate;
+  const it = { id: 'i' + uid(), who, amt, cat: ui.cat, note: ui.note, date: late ? ui.lateDate : isoDate(d), time: late ? '' : pad(d.getHours()) + ':' + pad(d.getMinutes()), late, photo: ui.photo || '', created: now(), updated: now() };
+  if (who === 'dad') it.status = 'topay';
+  db.items.push(it);
+  saveDb(who !== 'dad');
+  ui.amt = ''; ui.cat = null; ui.note = ''; ui.photo = null; ui.lateDate = null;
+  render();
+  toast(`Saved ${money(amt)} ${catById(it.cat).name}, ${who === 'dad' ? 'Dad pays' : 'Mini pays'}.`, () => { it.deleted = true; touch(it); saveDb(who !== 'dad'); render(); toast('Taken off.'); });
+}
+
+// ---------- Anya: Dad pays (waiting + paid) ----------
+function itemRow(it, opts) {
+  opts = opts || {};
+  const c = catById(it.cat);
+  const sub = [whenLabel(it), it.note ? esc(it.note) : ''].filter(Boolean).join(' · ');
+  const tick = opts.tick ? `<span class="tick${ui.ticks.has(it.id) ? ' on' : ''}">${ui.ticks.has(it.id) ? '✓' : ''}</span>` : '';
+  const chg = opts.showChanged && it.edited ? '<span class="chg">changed</span>' : '';
+  const cam = it.photo ? `<span class="cam" data-act="viewPhoto" data-id="${it.id}" role="button" aria-label="View receipt">📷</span>` : '';
+  return `<button class="item" data-act="${opts.act || 'edit'}" data-id="${it.id}">${tick}<span class="ic">${esc(c.emoji)}</span><span class="it">${esc(c.name)}${chg}<small>${sub}</small></span>${cam}<span class="am">${money(it.amt)}</span></button>`;
+}
+function anyaDadView() {
+  const list = toPay();
+  return `<div class="t">Dad pays</div>
+  <div class="tot"><b>${money(sum(list))}</b><span>${list.length ? 'waiting for Dad · ' + plural(list.length, 'item') : 'Nothing waiting for Dad'}</span></div>
+  ${list.length ? '<div class="hd">Waiting <span style="text-transform:none;letter-spacing:0">Tap one to change it</span></div><div class="card">' + list.map((i) => itemRow(i)).join('') + '</div>' : ''}
+  ${paidList(true)}
+  <div class="syncLine" id="syncLine"></div>`;
+}
+// ---------- Anya: Mini pays ----------
+function mineView() {
+  const list = mineItems();
+  if (!list.length) return '<div class="t">Mini pays</div><div class="empty">Things you pay for yourself show here. They stay on this phone only.</div>';
+  const months = new Map();
+  list.forEach((i) => { const k = i.date.slice(0, 7); if (!months.has(k)) months.set(k, []); months.get(k).push(i); });
+  let h = '<div class="t">Mini pays</div><p class="note" style="padding-top:0">Only on this phone. Dad never sees these.</p>';
+  months.forEach((arr, k) => {
+    const d = parseDate(k + '-01');
+    h += `<div class="mon"><span>${d.toLocaleDateString('en-AU', { month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}</span><span>${money(sum(arr))}</span></div><div class="card">${arr.map((i) => itemRow(i)).join('')}</div>`;
+  });
+  return h;
+}
+
+// ---------- Dad: To pay ----------
+function toPayView() {
+  const list = toPay();
+  [...ui.ticks].forEach((id) => { if (!list.some((i) => i.id === id)) ui.ticks.delete(id); });
+  if (!list.length) return `<div class="t">To pay Anya</div><div class="tot"><b>$0.00</b><span>All paid up</span></div><div class="empty">When Anya saves something as "Dad pays", it shows here.</div><div class="syncLine" id="syncLine"></div>`;
+  const oldest = list[list.length - 1];
+  const ticked = list.filter((i) => ui.ticks.has(i.id));
+  const all = ticked.length === list.length;
+  return `<div class="t">To pay Anya</div>
+  <div class="tot"><b>${money(sum(list))}</b><span>${plural(list.length, 'item')} · oldest ${esc(dayLabel(oldest.date))}</span></div>
+  <div class="syncLine" id="syncLine"></div>
+  <div class="hd">Tap to tick <button data-act="tickAll">${all ? 'Untick all' : 'Tick all'}</button></div>
+  <div class="card">${list.map((i) => itemRow(i, { tick: true, act: 'tick', showChanged: true })).join('')}</div>
+  <div class="padBottom"></div>
+  ${ticked.length ? `<button class="pay" data-act="markPaid">Mark paid ${money(sum(ticked))} (${ticked.length})</button>` : ''}`;
+}
+function markPaidSheet() {
+  const list = toPay().filter((i) => ui.ticks.has(i.id));
+  if (!list.length) return;
+  openSheet(`<div class="sheetHead"><button class="textBtn l" data-act="close">Cancel</button><b>Mark paid</b><span style="width:60px"></span></div>
+  <div class="tot" style="margin-top:6px"><b>${money(sum(list))}</b><span>${plural(list.length, 'item')}</span></div>
+  <p class="sheetText">Do this once you've sent the money to Anya's bank account. These items move to Paid, and Anya sees them as paid on her phone.</p>
+  <button class="btn green" data-act="doPaid">Mark paid</button>`);
+}
+function doPaid() {
+  const list = toPay().filter((i) => ui.ticks.has(i.id));
+  if (!list.length) { closeSheet(); return; }
+  const pay = { id: 'y' + uid(), at: now(), total: sum(list), ids: list.map((i) => i.id), updated: now() };
+  db.pays.push(pay);
+  list.forEach((i) => { i.status = 'paid'; i.payId = pay.id; delete i.undoPay; touch(i); });
+  ui.ticks.clear(); saveDb(); closeSheet(); render();
+  toast(`${money(pay.total)} marked paid.`, () => {
+    pay.deleted = true; touch(pay);
+    list.forEach((i) => { if (i.payId === pay.id) { i.status = 'topay'; i.payId = ''; i.undoPay = pay.id; touch(i); } });
+    saveDb(); render(); toast('Back on To pay.');
+  });
+}
+
+// ---------- Paid history (both) ----------
+function paidList(forAnya) {
+  const pays = livePays();
+  if (!pays.length) return forAnya ? '' : '<div class="empty">Nothing paid yet. When you tick items on To pay and tap Mark paid, the payment shows here.</div>';
+  const months = new Map();
+  pays.forEach((p) => { const d = new Date(p.at), k = d.getFullYear() + '-' + pad(d.getMonth() + 1); if (!months.has(k)) months.set(k, []); months.get(k).push(p); });
+  let h = forAnya ? '<div class="hd" style="margin-top:22px">Paid by Dad</div>' : '';
+  months.forEach((arr, k) => {
+    const d = parseDate(k + '-01');
+    h += `<div class="mon"><span>${d.toLocaleDateString('en-AU', { month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}</span><span>${money(arr.reduce((t, p) => t + p.total, 0))} paid</span></div>`;
+    arr.forEach((p) => {
+      const items = db.items.filter((i) => i.payId === p.id && !i.deleted).sort(byNewest);
+      const open = ui.open.has(p.id);
+      h += `<div class="card pc" data-act="openPay" data-id="${p.id}" role="button"><div class="pr"><div><b>${money(p.total)}</b><div class="sm">${esc(stampLabel(p.at))} · ${plural((p.ids || []).length, 'item')}</div></div><span class="badge">Paid ✓</span></div>
+      ${open ? '<div class="open">' + items.map((i) => itemRow(i, { act: 'viewItem' })).join('') + '</div>' : '<div class="sm" style="color:var(--accent);margin-top:6px">Show items ▾</div>'}</div>`;
+    });
+  });
+  return h;
+}
+function paidView() { return '<div class="t">Paid</div>' + paidList(false) + '<div class="syncLine" id="syncLine"></div>'; }
+
+// ---------- edit an item (Anya) ----------
+let editing = null;
+function editSheet(id) {
+  const it = db.items.find((i) => i.id === id); if (!it) return;
+  if (it.status === 'paid' || !isAnya()) { viewItemSheet(id); return; }
+  editing = { id, who: it.who, cat: it.cat, photo: it.photo || '' };
+  openSheet(`<div class="sheetHead"><button class="textBtn l" data-act="close">Cancel</button><b>Change</b><button class="textBtn r" data-act="saveEdit">Save</button></div>
+  <label class="fld"><span>Amount ($)</span><input id="eAmt" inputmode="decimal" value="${(it.amt / 100).toFixed(2)}" autocomplete="off"></label>
+  <div class="fld"><span>Category</span><div class="chips" style="justify-content:flex-start;margin:0" id="eCats">${editCats()}</div></div>
+  <label class="fld"><span>Note</span><input id="eNote" value="${esc(it.note)}" maxlength="200" placeholder="Optional"></label>
+  <div style="display:flex;gap:10px"><label class="fld" style="flex:1"><span>Date</span><input type="date" id="eDate" value="${it.date}" max="${today()}"></label>${it.late ? '' : `<label class="fld" style="flex:1"><span>Time</span><input type="time" id="eTime" value="${it.time}"></label>`}</div>
+  <div class="fld"><span>Who pays</span><div class="seg" id="eWho"><button data-act="eWho" data-who="dad" class="${it.who === 'dad' ? 'on' : ''}">Dad pays</button><button data-act="eWho" data-who="mine" class="${it.who === 'mine' ? 'onp' : ''}">Mini pays</button></div></div>
+  <div class="fld"><span>Receipt</span><div id="ePhoto">${editPhotoBtns()}</div></div>
+  <button class="btn red" data-act="delItem">Delete</button>`);
+}
+function editCats() { return liveCats().filter((c) => !c.hidden || c.id === editing.cat).map((c) => `<button class="chip${editing.cat === c.id ? ' sel' : ''}" data-act="eCat" data-id="${c.id}">${esc(c.emoji)} ${esc(c.name)}</button>`).join(''); }
+function editPhotoBtns() { return editing.photo ? '<div class="two"><button class="btn plain" data-act="eViewPhoto" style="margin:0">View</button><button class="btn plain" data-act="ePhoto" style="margin:0">Replace</button><button class="btn plain" data-act="eNoPhoto" style="margin:0">Remove</button></div>' : '<button class="btn plain" data-act="ePhoto" style="margin:0">📷 Add a receipt</button>'; }
+function saveEdit() {
+  const it = db.items.find((i) => i.id === editing.id); if (!it) { closeSheet(); return; }
+  if (it.status === 'paid') { closeSheet(); toast('Dad has already paid this one, so it is locked.'); render(); return; }
+  const amt = Math.round(Number(String($('#eAmt').value).replace(/[$,\s]/g, '')) * 100);
+  if (!amt || amt < 0 || !isFinite(amt)) { toast('Type the amount, like 14.50.'); return; }
+  const date = $('#eDate').value || it.date;
+  if (date > today()) { toast("The date can't be in the future."); return; }
+  const changes = { amt, cat: editing.cat, note: $('#eNote').value.trim().slice(0, 200), date, time: it.late ? '' : ($('#eTime') ? $('#eTime').value : it.time), photo: editing.photo };
+  if (editing.who !== it.who) {
+    // moving between Dad pays and Mini pays: a Mini pays item must never reach Dad's Sheet, so it becomes a new item
+    const copy = Object.assign({}, it, changes, { id: 'i' + uid(), who: editing.who, created: it.created, updated: now() });
+    delete copy.su; delete copy.edited; delete copy.payId; delete copy.undoPay;
+    if (copy.who === 'dad') copy.status = 'topay'; else delete copy.status;
+    it.deleted = true; touch(it);
+    db.items.push(copy);
+    saveDb(); closeSheet(); render();
+    toast(copy.who === 'dad' ? 'Moved to Dad pays.' : 'Moved to Mini pays. Dad no longer sees it.');
+    return;
+  }
+  const differs = Object.keys(changes).some((k) => String(changes[k] || '') !== String(it[k] || ''));
+  if (!differs) { closeSheet(); return; }
+  Object.assign(it, changes);
+  if (it.who === 'dad') it.edited = now();
+  touch(it); saveDb(it.who !== 'dad'); closeSheet(); render(); toast('Changed.');
+}
+function deleteItem() {
+  const it = db.items.find((i) => i.id === editing.id); if (!it) { closeSheet(); return; }
+  if (it.status === 'paid') { closeSheet(); toast('Dad has already paid this one, so it is locked.'); return; }
+  it.deleted = true; touch(it); saveDb(it.who !== 'dad'); closeSheet(); render();
+  toast(`Deleted ${money(it.amt)} ${catById(it.cat).name}.`, () => { it.deleted = false; touch(it); saveDb(it.who !== 'dad'); render(); toast('Put back.'); });
+}
+function viewItemSheet(id) {
+  const it = db.items.find((i) => i.id === id); if (!it) return;
+  const c = catById(it.cat), pay = it.payId ? db.pays.find((p) => p.id === it.payId) : null;
+  openSheet(`<div class="sheetHead"><span style="width:60px"></span><b>${esc(c.emoji)} ${esc(c.name)}</b><button class="textBtn r" data-act="close">Done</button></div>
+  <div class="tot"><b>${money(it.amt)}</b><span>${esc(whenLabel(it))}</span></div>
+  ${it.note ? `<div class="lock">${esc(it.note)}</div>` : ''}
+  ${it.status === 'paid' ? `<div class="lock">✓ Paid by Dad${pay ? ' on ' + esc(stampLabel(pay.at)) : ''}.${isAnya() ? ' Locked, because the money has been sent.' : ''}</div>` : (it.edited ? `<div class="lock">Anya changed this on ${esc(stampLabel(it.edited))}.</div>` : '')}
+  ${it.photo ? `<button class="btn plain" data-act="viewPhoto" data-id="${it.id}">📷 View receipt</button>` : ''}`);
+}
+
+// ---------- notes, forgotten ones, categories ----------
+function noteSheet() {
+  openSheet(`<div class="sheetHead"><button class="textBtn l" data-act="close">Cancel</button><b>Note</b><button class="textBtn r" data-act="saveNote">Done</button></div>
+  <label class="fld"><span>What was it? (optional)</span><input id="noteIn" value="${esc(ui.note)}" maxlength="200" placeholder="Subway, Myki top up, textbook…" enterkeyhint="done"></label>
+  ${ui.note ? '<button class="btn plain" data-act="clearNote">Clear the note</button>' : ''}`);
+  setTimeout(() => $('#noteIn') && $('#noteIn').focus(), 60);
+}
+function forgotSheet() {
+  const y = isoDate(new Date(now() - 86400000));
+  openSheet(`<div class="sheetHead"><button class="textBtn l" data-act="close">Cancel</button><b>Add a forgotten one</b><span style="width:60px"></span></div>
+  <p class="sheetText">Pick the day you bought it. Then type the amount and tap a category and Dad pays or Mini pays as usual. No time is saved for a forgotten one.</p>
+  <label class="fld"><span>Day you bought it</span><input type="date" id="lateIn" value="${ui.lateDate || y}" max="${today()}"></label>
+  <button class="btn" data-act="useLate">Use this day</button>`);
+}
+const EMOJIS = ['🍔', '🍕', '☕', '🧋', '🍦', '🚌', '🚆', '⛽', '🚗', '✂️', '💅', '💄', '🎬', '🎮', '🎵', '🎟️', '🛒', '🎓', '📚', '💊', '👕', '👟', '🎁', '📱', '🏋️', '🐶', '🏠', '💡', '🧾', '✈️', '🎂', '•••'];
+let catEdit = null;
+function catSheet(id) {
+  const c = id ? db.cats.find((x) => x.id === id) : null;
+  catEdit = { id: id || null, emoji: c ? c.emoji : '🧾' };
+  openSheet(`<div class="sheetHead"><button class="textBtn l" data-act="close">Cancel</button><b>${c ? 'Change category' : 'New category'}</b><button class="textBtn r" data-act="saveCat">Save</button></div>
+  <label class="fld"><span>Name</span><input id="catName" value="${esc(c ? c.name : '')}" maxlength="24" placeholder="e.g. Phone, Gym, Gifts" autocomplete="off"></label>
+  <div class="fld"><span>Picture</span><div class="emojis" id="emojis">${emojiBtns()}</div><small>Or type your own emoji into the box: <input id="catEmojiIn" maxlength="4" style="width:70px;padding:6px;font-size:20px;text-align:center" value=""></small></div>
+  ${c ? `<button class="btn plain" data-act="hideCat">${c.hidden ? 'Show it on the Log again' : 'Hide it from the Log'}</button><p class="note">Hiding keeps it on items that already use it.</p>` : ''}
+  <p class="err" id="catErr"></p>`);
+  if (!c) setTimeout(() => $('#catName') && $('#catName').focus(), 60);
+}
+function emojiBtns() { return EMOJIS.map((e) => `<button data-act="pickEmoji" data-e="${e}" class="${catEdit.emoji === e ? 'sel' : ''}">${e}</button>`).join(''); }
+function saveCat() {
+  const name = $('#catName').value.trim().replace(/\s+/g, ' ').slice(0, 24);
+  const own = $('#catEmojiIn').value.trim();
+  if (own) catEdit.emoji = [...own].slice(0, 2).join('');
+  if (!name) { $('#catErr').textContent = 'Type a name first.'; return; }
+  const clash = liveCats().find((c) => c.name.toLowerCase() === name.toLowerCase() && c.id !== catEdit.id);
+  if (clash) { $('#catErr').textContent = `There is already a category called ${clash.name}.`; return; }
+  let c;
+  if (catEdit.id) { c = db.cats.find((x) => x.id === catEdit.id); c.name = name; c.emoji = catEdit.emoji; touch(c); }
+  else {
+    c = { id: 'c' + uid(), name, emoji: catEdit.emoji, pos: Math.max(0, ...db.cats.map((x) => x.pos || 0)) + 1, hidden: false, updated: now() };
+    const other = db.cats.find((x) => x.id === 'c-other' && !x.deleted);
+    if (other && other.pos >= c.pos - 1) { c.pos = other.pos; other.pos = c.pos + 1; touch(other); } // keep Other at the end
+    db.cats.push(c);
+    if (ui.tab === 'log') ui.cat = c.id;
+  }
+  const wasEdit = !!catEdit.id;
+  saveDb(); closeSheet(); render(); toast(wasEdit ? 'Category changed.' : `${c.emoji} ${c.name} added.`);
+}
+function catsSheet() {
+  const cats = liveCats();
+  openSheet(`<div class="sheetHead"><span style="width:60px"></span><b>Categories</b><button class="textBtn r" data-act="close">Done</button></div>
+  <p class="sheetText" style="color:var(--text2);font-size:14px">Tap one to rename it, change its picture or hide it. Use the arrows to change the order on the Log. Changes show on both phones.</p>
+  <div class="card">${cats.map((c, i) => `<div class="row"><button data-act="editCat" data-id="${c.id}" style="flex:1;text-align:left">${esc(c.emoji)} ${esc(c.name)}${c.hidden ? ' <span class="v">(hidden)</span>' : ''}</button><button data-act="catUp" data-id="${c.id}" ${i ? '' : 'disabled style="opacity:.3"'} aria-label="Move up" style="padding:4px 10px;font-size:18px">▲</button><button data-act="catDown" data-id="${c.id}" ${i < cats.length - 1 ? '' : 'disabled style="opacity:.3"'} aria-label="Move down" style="padding:4px 10px;font-size:18px">▼</button></div>`).join('')}</div>
+  <button class="btn" data-act="newCat">+ New category</button>`);
+}
+function moveCat(id, dir) {
+  const cats = liveCats(), i = cats.findIndex((c) => c.id === id), j = i + dir;
+  if (i < 0 || j < 0 || j >= cats.length) return;
+  [cats[i], cats[j]] = [cats[j], cats[i]];
+  cats.forEach((c, k) => { if (c.pos !== k) { c.pos = k; touch(c); } });
+  saveDb(); catsSheet(); render();
+}
+
+// ---------- More ----------
+function moreView() {
+  const cfg = syncCfg(), t = theme();
+  const mine = mineItems().length;
+  return `<div class="t">More</div>
+  <div class="mhead">Appearance</div>
+  <div class="seg">${[['dark', 'Dark'], ['light', 'Light'], ['auto', 'Match phone']].map(([v, l]) => `<button data-act="theme" data-v="${v}" class="${t === v ? (isAnya() ? 'onp' : 'on') : ''}">${l}</button>`).join('')}</div>
+  <div class="mhead">Sync with Dad${isAnya() ? '' : "'s Google Sheet"}</div>
+  <div class="card">
+    ${cfg ? `<div class="row"><span><span class="dot" id="syncDot" style="display:inline-block;margin-right:8px"></span><span id="syncStatus">…</span></span></div>
+      <button class="row" data-act="syncNow"><span>Sync now</span><span class="v">›</span></button>
+      ${isAnya() ? '' : '<button class="row" data-act="invite" data-for="anya"><span>Invite Anya\'s phone</span><span class="v">›</span></button>'}
+      <button class="row" data-act="invite" data-for="dad"><span>${isAnya() ? 'Show my sync code' : 'Add another of my devices'}</span><span class="v">›</span></button>
+      <button class="row" data-act="stopSync"><span style="color:var(--danger)">Stop syncing on this phone</span></button>`
+      : `<button class="row" data-act="syncSetup"><span>Set up sync</span><span class="v">›</span></button>`}
+  </div>
+  <p class="note">${isAnya() ? 'Only your Dad pays items, the payments and the categories go to Dad. Mini pays items never leave this phone.' : 'Dad pays items, payments and categories are kept in your Google Sheet. Anya\'s Mini pays items never come here.'}</p>
+  <div class="mhead">Categories</div>
+  <div class="card"><button class="row" data-act="cats"><span>Add, rename, hide or reorder</span><span class="v">${liveCats().length} ›</span></button></div>
+  <div class="mhead">Backup</div>
+  <div class="card">
+    <button class="row" data-act="backup"><span>Save a backup to OneDrive</span><span class="v">›</span></button>
+    <button class="row" data-act="restore"><span>Restore from a backup</span><span class="v">›</span></button>
+  </div>
+  <p class="note">${isAnya() ? `Your Mini pays items (${mine}) are only on this phone, so save a backup now and then. ` : ''}Use the share sheet and pick OneDrive. Restoring adds what's missing and never deletes.</p>
+  <div class="mhead">This phone</div>
+  <div class="card"><button class="row" data-act="changeRole"><span>This is ${isAnya() ? "Anya's" : "Dad's"} phone</span><span class="v">Change ›</span></button>
+  <button class="row" data-act="help"><span>How to use</span><span class="v">›</span></button></div>
+  <div class="ver">My Spend version ${VERSION}</div>`;
+}
+function helpSheet() {
+  openSheet(`<div class="sheetHead"><span style="width:60px"></span><b>How to use</b><button class="textBtn r" data-act="close">Done</button></div>
+  <div class="sheetText"><b>Anya</b><br>Type the amount, tap a category, then tap <b>Dad pays</b> or <b>Mini pays</b>. That saves it with today's date and time. Add a note or a receipt photo first if you like.<br><br>Forgot one? Tap <b>Add a forgotten one</b>, pick the day, then save it the same way.<br><br>Changed your mind? On the Dad pays or Mini pays tab, tap the item to change it, move it, or delete it. Once Dad has marked an item paid it is locked.<br><br>New category: tap <b>+ New</b> at the end of the categories.<br><br><b>Dad</b><br>To pay shows everything Anya saved as Dad pays, with the total. Send the money, tick the items (or Tick all), then tap <b>Mark paid</b>. They move to Paid as one payment, and Anya sees them as paid. Undo is offered straight after.</div>`);
+}
+
+// ---------- sheets and toasts ----------
+function openSheet(html) { $('#sheet').innerHTML = html; $('#sheetWrap').hidden = false; $('#sheet').scrollTop = 0; hideToast(); }
+function closeSheet() { $('#sheetWrap').hidden = true; $('#sheet').innerHTML = ''; editing = null; catEdit = null; if (pendingRender) { pendingRender = false; render(); } }
+$('#sheetWrap').addEventListener('click', (ev) => { if (ev.target.id === 'sheetWrap') closeSheet(); });
+let toastTimer = null, toastUndo = null;
+function toast(msg, undo) {
+  $('#toastMsg').textContent = msg; toastUndo = undo || null; $('#toastBtn').hidden = !undo;
+  $('#toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, undo ? 6000 : 3000);
+}
+function hideToast() { $('#toast').hidden = true; toastUndo = null; }
+$('#toastBtn').addEventListener('click', () => { const u = toastUndo; hideToast(); if (u) u(); });
+
+// ---------- taps ----------
+document.addEventListener('click', (ev) => {
+  const el = ev.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+  if (act === 'viewPhoto') { ev.stopPropagation(); const it = db.items.find((i) => i.id === id); if (it) openViewer(it.photo, catById(it.cat).name + ' ' + money(it.amt)); return; }
+  const fn = ACTS[act]; if (fn) { ev.preventDefault(); fn(el, id); }
+}, false);
+const ACTS = {
+  hideNotHome() { ui.hideNotHome = true; render(); },
+  setRole(el) { db.meta.role = el.dataset.role; saveDb(true); ui.tab = ''; render(); if (role() === 'dad' && !syncCfg()) toast('Next: More > Set up sync, to connect your Google Sheet.'); },
+  key(el) { pressKey(el.dataset.k); },
+  cat(el, id) { ui.cat = ui.cat === id ? null : id; document.querySelectorAll('.chips [data-act="cat"]').forEach((b) => b.classList.toggle('sel', b.dataset.id === ui.cat)); },
+  newCat() { catSheet(null); },
+  editCat(el, id) { catSheet(id); },
+  pickEmoji(el) { catEdit.emoji = el.dataset.e; $('#catEmojiIn').value = ''; $('#emojis').innerHTML = emojiBtns(); },
+  saveCat() { saveCat(); },
+  hideCat() { const c = db.cats.find((x) => x.id === catEdit.id); if (!c) return; c.hidden = !c.hidden; touch(c); if (ui.cat === c.id && c.hidden) ui.cat = null; saveDb(); closeSheet(); render(); toast(c.hidden ? `${c.name} hidden from the Log.` : `${c.name} is back on the Log.`); },
+  cats() { catsSheet(); },
+  catUp(el, id) { moveCat(id, -1); },
+  catDown(el, id) { moveCat(id, 1); },
+  note() { noteSheet(); },
+  saveNote() { ui.note = $('#noteIn').value.trim().slice(0, 200); closeSheet(); render(); },
+  clearNote() { ui.note = ''; closeSheet(); render(); },
+  receipt() {
+    if (ui.photo) { openSheet(`<div class="sheetHead"><span style="width:60px"></span><b>Receipt</b><button class="textBtn r" data-act="close">Done</button></div><button class="btn plain" data-act="viewDraft">View</button><button class="btn plain" data-act="replaceDraft">Take another</button><button class="btn red" data-act="dropDraft">Remove</button>`); return; }
+    pickPhoto((pid) => { ui.photo = pid; render(); });
+  },
+  viewDraft() { closeSheet(); openViewer(ui.photo, 'Receipt'); },
+  replaceDraft() { closeSheet(); pickPhoto((pid) => { ui.photo = pid; render(); }); },
+  dropDraft() { ui.photo = null; closeSheet(); render(); },
+  save(el) { saveEntry(el.dataset.who); },
+  forgot() { forgotSheet(); },
+  useLate() { const v = $('#lateIn').value; if (!v) return; if (v > today()) { toast("That day hasn't happened yet."); return; } ui.lateDate = v; closeSheet(); render(); },
+  lateOff() { ui.lateDate = null; render(); },
+  edit(el, id) { editSheet(id); },
+  viewItem(el, id) { viewItemSheet(id); },
+  eCat(el, id) { editing.cat = id; $('#eCats').innerHTML = editCats(); },
+  eWho(el) { editing.who = el.dataset.who; document.querySelectorAll('#eWho button').forEach((b) => { b.className = b.dataset.who === editing.who ? (editing.who === 'dad' ? 'on' : 'onp') : ''; }); },
+  ePhoto() { const keep = editing; pickPhoto((pid) => { if (editing === keep) { editing.photo = pid; $('#ePhoto').innerHTML = editPhotoBtns(); } }); },
+  eNoPhoto() { editing.photo = ''; $('#ePhoto').innerHTML = editPhotoBtns(); },
+  eViewPhoto() { openViewer(editing.photo, 'Receipt'); },
+  saveEdit() { saveEdit(); },
+  delItem() { deleteItem(); },
+  tick(el, id) { if (ui.ticks.has(id)) ui.ticks.delete(id); else ui.ticks.add(id); const st = $('#main').scrollTop; render(); $('#main').scrollTop = st; },
+  tickAll() { const list = toPay(); if (list.every((i) => ui.ticks.has(i.id))) ui.ticks.clear(); else list.forEach((i) => ui.ticks.add(i.id)); const st = $('#main').scrollTop; render(); $('#main').scrollTop = st; },
+  markPaid() { markPaidSheet(); },
+  doPaid() { doPaid(); },
+  openPay(el, id) { if (ev_inItem) return; if (ui.open.has(id)) ui.open.delete(id); else ui.open.add(id); const st = $('#main').scrollTop; render(); $('#main').scrollTop = st; },
+  close() { closeSheet(); },
+  theme(el) { setTheme(el.dataset.v); render(); },
+  syncSetup() { syncSetupSheet(); },
+  syncNow() { syncNow(true); },
+  invite(el) { inviteSheet(el.dataset.for); },
+  copyInvite(el) { copyText(el.dataset.which === 'code' ? inviteCode : inviteMsg, el.dataset.which === 'code' ? 'Sync code copied.' : 'Invitation copied.'); },
+  shareInvite() { navigator.share({ text: inviteMsg }).catch(() => {}); },
+  stopSync() { openSheet(`<div class="sheetHead"><button class="textBtn l" data-act="close">Cancel</button><b>Stop syncing?</b><span style="width:60px"></span></div><p class="sheetText">This phone stops sending and getting changes. Everything already on it stays. You can set up sync again later with a sync code.</p><button class="btn red" data-act="doStopSync">Stop syncing</button>`); },
+  doStopSync() { delete db.meta.sync; saveDb(true); closeSheet(); render(); toast('Sync is off on this phone.'); },
+  syncPaste: async () => { try { const t = await navigator.clipboard.readText(); if (t) $('#syncIn').value = t; } catch (e) { $('#syncErr').textContent = 'Press and hold in the box below, then tap Paste.'; } },
+  syncGo: async (el) => {
+    if (el.disabled) return;
+    if (!$('#syncIn').value.trim()) { $('#syncErr').textContent = 'Paste the invitation or sync code first.'; return; }
+    el.disabled = true; el.textContent = 'Connecting…';
+    const err = await connectSync($('#syncIn').value);
+    if (err) { if ($('#syncErr')) { $('#syncErr').textContent = err; el.disabled = false; el.textContent = 'Connect'; } return; }
+    closeSheet(); ui.tab = ''; render(); toast('Sync is on.');
+  },
+  cats2() { catsSheet(); },
+  backup() { backup(); },
+  restore() { $('#fileIn').click(); },
+  changeRole() { openSheet(`<div class="sheetHead"><button class="textBtn l" data-act="close">Cancel</button><b>Whose phone is this?</b><span style="width:60px"></span></div><button class="btn pink" data-act="pickRole" data-role="anya">Anya's phone</button><button class="btn" data-act="pickRole" data-role="dad">Dad's phone</button><p class="note">Anya's phone opens on the Log. Dad's phone opens on To pay.</p>`); },
+  pickRole(el) { db.meta.role = el.dataset.role; saveDb(true); closeSheet(); ui.tab = ''; render(); },
+  help() { helpSheet(); }
+};
+let ev_inItem = false;
+document.addEventListener('click', (ev) => { ev_inItem = false; }, true);
+document.addEventListener('click', (ev) => { if (ev.target.closest('.pc .item')) ev_inItem = true; }, true);
+
+// ---------- photos (receipts) ----------
+const PHOTO_RE = /^p[A-Za-z0-9_-]{4,40}$/, B64_RE = /^[A-Za-z0-9+/=]+$/;
+let idbP = null;
+function idb() {
+  if (!idbP) idbP = new Promise((res, rej) => {
+    const r = indexedDB.open('mySpend.photos', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('photos', { keyPath: 'id' });
+    r.onsuccess = () => res(r.result); r.onerror = () => { idbP = null; rej(r.error); };
+  });
+  return idbP;
+}
+async function pTx(mode, fn) {
+  const d = await idb();
+  return new Promise((res, rej) => { const t = d.transaction('photos', mode), r = fn(t.objectStore('photos')); t.oncomplete = () => res(r ? r.result : undefined); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
+}
+const photoGetLocal = (id) => pTx('readonly', (st) => st.get(id));
+const photoPutLocal = (rec) => pTx('readwrite', (st) => st.put(rec));
+const photoDelLocal = (id) => pTx('readwrite', (st) => st.delete(id));
+const photoAllLocal = () => pTx('readonly', (st) => st.getAll());
+function shrinkPhoto(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const w = img.naturalWidth, h = img.naturalHeight; if (!w || !h) { rej(new Error('empty')); return; }
+      let max = 1200, q = 0.72, data = '';
+      for (let i = 0; i < 6; i++) {
+        const k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        data = (c.toDataURL('image/jpeg', q).split(',')[1]) || '';
+        if (data.length <= 220000) break;
+        max = Math.round(max * 0.85); q = Math.max(0.5, q - 0.06);
+      }
+      data ? res(data) : rej(new Error('empty'));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('bad')); };
+    img.src = url;
+  });
+}
+let photoPicked = null;
+function pickPhoto(done) { photoPicked = done; $('#photoIn').click(); }
+$('#photoIn').addEventListener('change', async () => {
+  const f = $('#photoIn').files[0]; $('#photoIn').value = '';
+  const done = photoPicked; photoPicked = null;
+  if (!f || !done) return;
+  try { const data = await shrinkPhoto(f), id = 'p' + uid(); await photoPutLocal({ id, data, up: false }); done(id); }
+  catch (e) { toast("Couldn't use that picture. Try another, or take a new photo."); }
+});
+let viewing = null;
+async function openViewer(pid, name) {
+  if (!pid) return;
+  viewing = pid; $('#vName').textContent = name || ''; $('#vBody').classList.remove('zoom'); $('#vBody').innerHTML = '<div class="vMsg">Loading…</div>'; $('#viewer').hidden = false;
+  let rec = await photoGetLocal(pid).catch(() => null);
+  if (!rec && syncCfg()) { $('#vBody').innerHTML = '<div class="vMsg">Downloading the receipt…</div>'; await photoFetch([pid]); rec = await photoGetLocal(pid).catch(() => null); }
+  if (viewing !== pid) return;
+  $('#vBody').innerHTML = rec ? `<img src="data:image/jpeg;base64,${rec.data}" alt="Receipt">` : `<div class="vMsg">${syncCfg() ? "This receipt hasn't reached this phone yet. It comes across once Anya's phone has synced." : 'This receipt is not on this phone.'}</div>`;
+}
+function closeViewer() { viewing = null; $('#viewer').hidden = true; $('#vBody').innerHTML = ''; }
+$('#vClose').addEventListener('click', closeViewer);
+$('#vBody').addEventListener('click', (ev) => { if (!ev.target.closest('img')) { closeViewer(); return; } $('#vBody').classList.toggle('zoom'); });
+let pumpBusy = false; const missingAt = {};
+async function photoFetch(ids, cfg) {
+  cfg = cfg || syncCfg(); if (!cfg || !ids.length) return false;
+  const res = await callSync(cfg.url, { action: 'photoGet', key: cfg.key, ids });
+  if (!res.ok) return false;
+  for (const p of (Array.isArray(res.photos) ? res.photos : [])) if (p && PHOTO_RE.test(p.id) && typeof p.data === 'string' && B64_RE.test(p.data)) await photoPutLocal({ id: p.id, data: p.data, up: true });
+  (Array.isArray(res.missing) ? res.missing : []).forEach((id) => { missingAt[id] = now(); });
+  return true;
+}
+// Only receipts on Dad pays items go to Google. Mini pays receipts stay on this phone.
+async function photoPump() {
+  const cfg = syncCfg(); if (!cfg || pumpBusy) return;
+  pumpBusy = true;
+  try {
+    const want = new Map(); dadItems().forEach((i) => { if (i.photo) want.set(i.photo, i); });
+    const local = await photoAllLocal(), have = new Set(local.map((r) => r.id));
+    for (const r of local) {
+      if (r.up || !want.has(r.id)) continue;
+      const it = want.get(r.id);
+      const res = await callSync(cfg.url, { action: 'photoPut', key: cfg.key, id: r.id, data: r.data, name: catById(it.cat).name + ' ' + money(it.amt) + ' ' + it.date });
+      if (syncCfg() !== cfg || !res.ok) return;
+      r.up = true; await photoPutLocal(r);
+    }
+    const need = [...want.keys()].filter((id) => !have.has(id) && !(missingAt[id] > now() - 120000));
+    for (let i = 0; i < need.length; i += 4) { if (!(await photoFetch(need.slice(i, i + 4), cfg))) break; }
+  } catch (e) {} finally { pumpBusy = false; }
+}
+
+// ---------- sync (from the Shopping List) ----------
+let syncBusy = false, syncAgain = false, syncTimer = null, lastAttempt = 0, pendingRender = false;
+let syncState = { status: 'idle', err: '' };
+const syncCfg = () => db.meta.sync || null;
+const stripLocal = (r) => { const { su, ...rest } = r; return rest; };
+const KIND_OF = { items: 'item', pays: 'pay', cats: 'cat' }, LIST_OF = { item: 'items', pay: 'pays', cat: 'cats' };
+function pushable() {
+  const out = [];
+  db.items.forEach((r) => { if (r.who === 'dad' && r.su !== r.updated) out.push({ kind: 'item', rec: stripLocal(r) }); });
+  db.pays.forEach((r) => { if (r.su !== r.updated) out.push({ kind: 'pay', rec: stripLocal(r) }); });
+  db.cats.forEach((r) => { if (r.su !== r.updated) out.push({ kind: 'cat', rec: stripLocal(r) }); });
+  return out;
+}
+function safeRender() { if (!$('#sheetWrap').hidden) pendingRender = true; else { const st = $('#main').scrollTop; render(); $('#main').scrollTop = st; } }
+function scheduleSync(delay) { if (!syncCfg()) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(), delay == null ? 1500 : delay); }
+function randomKey() { const a = new Uint8Array(24); crypto.getRandomValues(a); return btoa(String.fromCharCode.apply(null, a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+const SCRIPT_BASE = (location.hostname === 'localhost' && localStorage.getItem('mySpend.testBase')) || 'https://script.google.com/macros/s/';
+function syncCodeOf(cfg, who) { const m = cfg.url.match(/\/s\/([A-Za-z0-9_-]+)\/exec$/); return 'MS~' + (m ? m[1] : '') + '~' + cfg.key + '~' + (who === 'anya' ? 'A' : 'D'); }
+function parseSyncLink(text) {
+  const t = (text || '').replace(/—/g, '--').replace(/–/g, '-').replace(/\s+/g, '');
+  let m = t.match(/MS~([A-Za-z0-9_-]{10,}?)~([A-Za-z0-9_-]{32})(?:~([AD]))?/);
+  if (m) return { url: SCRIPT_BASE + m[1] + '/exec', key: m[2], role: m[3] === 'A' ? 'anya' : m[3] === 'D' ? 'dad' : '' };
+  m = t.match(/(https:\/\/script\.google\.com\/(?:a\/macros\/[^/]+|macros)\/s\/[A-Za-z0-9_-]+\/exec)/);
+  if (!m && location.hostname === 'localhost') m = t.match(/(http:\/\/localhost:\d+\/macros\/s\/[A-Za-z0-9_-]+\/exec)/);
+  return m ? { url: m[1], key: null, role: '' } : null;
+}
+async function callSync(url, body, keepalive) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow', credentials: 'omit', signal: ctl.signal, keepalive: !!keepalive });
+    const txt = await r.text();
+    try { const j = JSON.parse(txt); return j && typeof j === 'object' ? j : { ok: false, error: 'notjson' }; } catch (e) { return { ok: false, error: 'notjson' }; }
+  } catch (e) { return { ok: false, error: navigator.onLine === false ? 'offline' : 'network' }; }
+  finally { clearTimeout(t); }
+}
+function syncErrorText(err) {
+  return ({
+    offline: "You're offline. Changes will sync when you're back online.",
+    network: "Couldn't reach Google just now. It will try again shortly.",
+    busy: 'Google was busy. It will try again shortly.',
+    badkey: "This phone's sync code no longer matches Google. Get a fresh invitation from Dad's phone (More > Invite Anya's phone), stop syncing here and connect again.",
+    unclaimed: 'Sync was reset in Google. Stop syncing on this phone, then set it up again.',
+    notjson: 'Google sent back a page instead of your data. In Apps Script, check Deploy > Manage deployments: Execute as Me, and Who has access Anyone.'
+  })[err] || 'Something went wrong talking to Google (' + err + '). It will try again shortly.';
+}
+function ago(t) { const s = (now() - t) / 1000; if (s < 45) return 'just now'; if (s < 90) return 'a minute ago'; if (s < 3600) return Math.round(s / 60) + ' minutes ago'; if (s < 5400) return 'an hour ago'; if (s < 86400) return Math.round(s / 3600) + ' hours ago'; return 'on ' + new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }); }
+function setSyncState(status, err) { syncState = { status, err: err || '' }; updateSyncUi(); }
+function syncText() {
+  const cfg = syncCfg(); if (!cfg) return null;
+  const waiting = pushable().length, st = syncState.status;
+  if (st === 'syncing') return ['Syncing…', 'var(--amber)'];
+  if (st === 'offline') return [waiting ? `Offline. ${plural(waiting, 'change')} will sync when you're back online.` : 'Offline. Up to date as of ' + (cfg.last ? ago(cfg.last) : 'your last sync') + '.', 'var(--amber)'];
+  if (st === 'error') return [syncErrorText(syncState.err), 'var(--danger)'];
+  if (cfg.last) return ['Synced ' + ago(cfg.last) + '.' + (waiting ? ' ' + plural(waiting, 'change') + ' waiting.' : ''), 'var(--greenText)'];
+  return ['Waiting to sync.', 'var(--amber)'];
+}
+function updateSyncUi() {
+  const s = syncText();
+  const line = $('#syncLine'); if (line) line.innerHTML = s ? `<span class="dot" style="background:${s[1]}"></span><span>${esc(s[0])}</span>` : '';
+  const el = $('#syncStatus'); if (el && s) el.textContent = s[0];
+  const dot = $('#syncDot'); if (dot && s) dot.style.background = s[1];
+}
+async function syncNow(manual, hidden) {
+  const cfg = syncCfg(); if (!cfg) return;
+  if (syncBusy) { syncAgain = true; return; }
+  clearTimeout(syncTimer); syncBusy = true; lastAttempt = now();
+  if (!hidden) setSyncState('syncing');
+  const push = pushable();
+  const body = { action: 'sync', key: cfg.key, since: cfg.cursor || 0, records: push };
+  const res = await callSync(cfg.url, body, hidden && JSON.stringify(body).length < 60000);
+  syncBusy = false;
+  if (syncCfg() !== cfg) return;
+  if (res.ok) {
+    push.forEach(({ kind, rec }) => { const r = db[LIST_OF[kind]].find((x) => x.id === rec.id); if (r && r.updated === rec.updated) r.su = r.updated; });
+    let changed = 0; const refused = []; const pushedIds = new Set(push.map((x) => x.rec.id));
+    (Array.isArray(res.records) ? res.records : []).forEach((x) => {
+      if (!x || !x.rec || !LIST_OF[x.kind]) return;
+      const clean = sanitize(x.kind, x.rec); if (!clean) return;
+      const list = db[LIST_OF[x.kind]], mine = list.find((r) => r.id === clean.id);
+      if (!mine) { clean.su = clean.updated; list.push(clean); changed++; }
+      else if (clean.updated > (mine.updated || 0)) {
+        if (x.kind === 'item' && mine.status !== 'paid' && clean.status === 'paid' && pushedIds.has(clean.id)) refused.push(clean);
+        for (const k of Object.keys(mine)) delete mine[k]; Object.assign(mine, clean); mine.su = clean.updated; changed++;
+      } else if (clean.updated === mine.updated) mine.su = mine.updated;
+    });
+    cfg.cursor = Number(res.cursor) || cfg.cursor; cfg.last = now();
+    saveDb(true); setSyncState('ok');
+    if (changed) safeRender();
+    if (!hidden) photoPump();
+    if (refused.length && isAnya()) toast(`Dad had already paid ${money(refused[0].amt)} ${catById(refused[0].cat).name}, so your change wasn't kept.`);
+    else if (manual) toast(changed ? `Synced. ${plural(changed, 'change')} brought in.` : 'Synced. Everything is up to date.');
+  } else {
+    setSyncState(res.error === 'offline' || res.error === 'network' ? 'offline' : 'error', res.error);
+    if (manual) toast(syncErrorText(res.error));
+  }
+  if (syncAgain || (res.ok && pushable().length)) { syncAgain = false; scheduleSync(400); }
+}
+function sanitize(kind, r) {
+  if (!r || typeof r.id !== 'string' || r.id.length > 60) return null;
+  const out = { id: r.id, updated: Number(r.updated) || 0 };
+  if (r.deleted) out.deleted = true;
+  if (kind === 'item') {
+    Object.assign(out, { who: r.who === 'mine' ? 'mine' : 'dad', amt: Math.max(0, Math.round(Number(r.amt) || 0)), cat: String(r.cat || 'c-other').slice(0, 60), note: String(r.note || '').slice(0, 200),
+      date: /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : today(), time: /^\d{2}:\d{2}$/.test(r.time) ? r.time : '', late: !!r.late, photo: PHOTO_RE.test(r.photo || '') ? r.photo : '', created: Number(r.created) || 0 });
+    if (out.who === 'dad') out.status = r.status === 'paid' ? 'paid' : 'topay';
+    if (r.payId) out.payId = String(r.payId).slice(0, 60);
+    if (r.undoPay) out.undoPay = String(r.undoPay).slice(0, 60);
+    if (r.edited) out.edited = Number(r.edited) || 0;
+  } else if (kind === 'pay') {
+    Object.assign(out, { at: Number(r.at) || 0, total: Math.round(Number(r.total) || 0), ids: (Array.isArray(r.ids) ? r.ids : []).map(String).slice(0, 500) });
+  } else {
+    Object.assign(out, { name: String(r.name || 'Category').slice(0, 24), emoji: String(r.emoji || '•••').slice(0, 8), pos: Number(r.pos) || 0, hidden: !!r.hidden });
+  }
+  return out;
+}
+async function connectSync(text) {
+  const p = parseSyncLink(text);
+  if (!p) return "That doesn't look like a sync code. Paste the whole invitation message, the sync code (it starts with MS~), or for the very first phone the Google link ending in /exec.";
+  const key = p.key || randomKey();
+  const res = await callSync(p.url, { action: 'claim', key });
+  if (!res.ok) {
+    if (res.error === 'badkey' && !p.key) return "Sync is already set up from another phone. On Dad's phone go to More > Invite, and paste that sync code here instead.";
+    if (res.error === 'badkey') return "That sync code doesn't match Google any more. Get a fresh invitation from Dad's phone.";
+    if (res.error === 'network') return "Google didn't answer. Check you're online, and in Apps Script check Deploy > Manage deployments: Execute as Me, and Who has access Anyone.";
+    return syncErrorText(res.error);
+  }
+  if (!role()) db.meta.role = p.role || 'dad';
+  db.meta.sync = { url: p.url, key, cursor: 0, last: 0 };
+  db.items.concat(db.pays, db.cats).forEach((r) => { delete r.su; });
+  saveDb(true);
+  await syncNow();
+  return '';
+}
+function syncSetupSheet() {
+  openSheet(`<div class="sheetHead"><button class="textBtn l" data-act="close">Cancel</button><b>Set up sync</b><span style="width:60px"></span></div>
+  <p class="sheetText">Paste the invitation message from Dad's phone. For Dad's phone (the very first one), paste the Web app link from Google that ends in /exec.</p>
+  ${navigator.clipboard && navigator.clipboard.readText ? '<button class="btn plain" data-act="syncPaste">Paste</button>' : ''}
+  <label class="fld"><span>Invitation or sync code</span><textarea id="syncIn" rows="4" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="MS~…"></textarea></label>
+  <p class="err" id="syncErr"></p>
+  <button class="btn" data-act="syncGo">Connect</button>`);
+}
+let inviteMsg = '', inviteCode = '';
+function inviteSheet(who) {
+  const cfg = syncCfg(); if (!cfg) return;
+  inviteCode = syncCodeOf(cfg, who);
+  const appUrl = location.origin + location.pathname.replace(/index\.html$/, '');
+  inviteMsg = (who === 'anya' ? 'My Spend for Anya:' : 'My Spend:') + '\n1. Open ' + appUrl + ' in Safari, tap Share, then Add to Home Screen.\n2. Open My Spend from the new icon, tap "I have an invitation", and paste this whole message.\n\nSync code:\n' + inviteCode;
+  openSheet(`<div class="sheetHead"><span style="width:60px"></span><b>${who === 'anya' ? "Invite Anya's phone" : 'Sync code'}</b><button class="textBtn r" data-act="close">Done</button></div>
+  <p class="sheetText">${who === 'anya' ? "Send this to Anya in Messages. It has the app address, the steps and her sync code. On her phone she presses and holds the message, taps Copy, then pastes it into My Spend." : 'Use this on another of your own devices, like your PC or MacBook. It connects as Dad.'}</p>
+  ${navigator.share ? '<button class="btn" data-act="shareInvite">Send invitation</button>' : ''}
+  <button class="btn${navigator.share ? ' plain' : ''}" data-act="copyInvite" data-which="msg">Copy invitation</button>
+  <button class="btn plain" data-act="copyInvite" data-which="code">Copy sync code only</button>
+  <label class="fld"><span>Sync code</span><textarea rows="3" readonly>${esc(inviteCode)}</textarea></label>
+  <p class="note">Treat it like a password: anyone with it can see the Dad pays list.</p>`);
+}
+async function copyText(text, done) {
+  try { await navigator.clipboard.writeText(text); toast(done); }
+  catch (e) { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'absolute'; ta.style.left = '-9999px'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast(done); } catch (e2) { toast('Could not copy. Select the code and copy it.'); } ta.remove(); }
+}
+window.addEventListener('online', () => scheduleSync(300));
+window.addEventListener('offline', () => { if (syncCfg()) setSyncState('offline', 'offline'); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { if (ui.tab === 'log' && $('#stamp')) $('#stamp').textContent = stampLabel(now()); if (syncCfg()) scheduleSync(200); }
+  else if (syncCfg() && pushable().length && !syncBusy) syncNow(false, true);
+});
+setInterval(() => {
+  if ($('#stamp')) $('#stamp').textContent = stampLabel(now());
+  if (!syncCfg()) return;
+  if (document.visibilityState === 'visible' && now() - lastAttempt > 25000) syncNow(); else updateSyncUi();
+}, 30000);
+
+// ---------- backup ----------
+async function backup() {
+  const photos = [];
+  try { const used = new Set(live().map((i) => i.photo).filter(Boolean)); for (const r of await photoAllLocal()) if (used.has(r.id)) photos.push({ id: r.id, data: r.data }); } catch (e) {}
+  const data = { app: 'my-spend', v: 1, saved: new Date().toISOString(), items: db.items.map(stripLocal), pays: db.pays.map(stripLocal), cats: db.cats.map(stripLocal), photos };
+  const name = 'My-Spend-backup-' + today() + '.json';
+  const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast('Backup saved as ' + name + '.');
+}
+$('#fileIn').addEventListener('change', async () => {
+  const f = $('#fileIn').files[0]; $('#fileIn').value = '';
+  if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (!data || data.app !== 'my-spend') throw new Error('not ours');
+    let added = 0, updated = 0;
+    for (const [list, kind] of [['items', 'item'], ['pays', 'pay'], ['cats', 'cat']]) {
+      for (const raw of (Array.isArray(data[list]) ? data[list] : [])) {
+        const r = sanitize(kind, raw); if (!r) continue;
+        const mine = db[list].find((x) => x.id === r.id);
+        if (!mine) { db[list].push(r); added++; }
+        else if (r.updated > (mine.updated || 0)) { const su = mine.su; for (const k of Object.keys(mine)) delete mine[k]; Object.assign(mine, r); if (su !== undefined) mine.su = su; updated++; }
+      }
+    }
+    for (const p of (Array.isArray(data.photos) ? data.photos : [])) if (p && PHOTO_RE.test(p.id) && B64_RE.test(p.data || '') && !(await photoGetLocal(p.id).catch(() => null))) await photoPutLocal({ id: p.id, data: p.data, up: false });
+    saveDb(); render();
+    toast(added || updated ? `Restored: ${plural(added, 'entry')} added${updated ? ', ' + plural(updated, 'change') + ' brought in' : ''}.`.replace('entrys', 'entries') : 'Nothing new in that backup.');
+  } catch (e) { toast("That file isn't a My Spend backup."); }
+});
+
+// ---------- appearance ----------
+function theme() { try { return localStorage.getItem(THEMEKEY) || 'dark'; } catch (e) { return 'dark'; } }
+function setTheme(t) { try { localStorage.setItem(THEMEKEY, t); } catch (e) {} applyTheme(); }
+function applyTheme() {
+  const t = theme(); document.documentElement.dataset.theme = t;
+  const dark = t === 'dark' || (t === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  $('#themeColor').setAttribute('content', dark ? '#0e1014' : '#f5f6f8');
+}
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+const ICON_SVG = '<svg viewBox="0 0 100 100" width="100%" height="100%"><rect width="100" height="100" fill="#f8bbd0"/><path d="M27 16h46v68l-7.6-5-7.7 5-7.7-5-7.7 5-7.6-5-7.7 5z" fill="#fff"/><text x="50" y="58" font-family="-apple-system,Inter,sans-serif" font-weight="800" font-size="34" text-anchor="middle" fill="#e0568f">$</text><rect x="35" y="66" width="30" height="3.5" rx="1.7" fill="#f3c6d8"/><rect x="35" y="26" width="30" height="3.5" rx="1.7" fill="#f3c6d8"/></svg>';
+
+// ---------- start ----------
+loadDb(); applyTheme(); render();
+$('#loading').remove();
+if (syncCfg()) syncNow();
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    const check = () => reg.update().catch(() => {});
+    setTimeout(check, 1500);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    setInterval(check, 1800000);
+  }).catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloaded) return;
+    const go = () => { if (reloaded) return; reloaded = true; location.reload(); };
+    if ($('#sheetWrap').hidden && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) go();
+    else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') go(); }, { once: true });
+  });
+}
+</script>
+</body>
+</html>
