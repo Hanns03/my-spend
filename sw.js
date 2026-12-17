@@ -1,5 +1,5 @@
 // Offline support. Change CACHE whenever any app file changes so phones pick up the update.
-const CACHE = 'my-spend-1-3-0';
+const CACHE = 'my-spend-1-4-0';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 // Fetch fresh copies straight from GitHub (cache: 'reload'), so a new version never gets filled with an old copy.

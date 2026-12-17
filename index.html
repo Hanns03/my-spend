@@ -169,7 +169,7 @@ html[data-theme="light"]{--dadC:#90caf9;--mineC:#f48fb1}
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VERSION = '1.3.0, 17 Dec 2026';
+const VERSION = '1.4.0, 17 Dec 2026';
 const DBKEY = 'mySpend.db', THEMEKEY = 'mySpend.theme';
 const $ = (s) => document.querySelector(s);
 const now = () => Date.now();
@@ -225,7 +225,7 @@ function touch(r) { r.updated = Math.max(now(), (r.updated || 0) + 1); }
 const ui = { range: 'month', tab: '', amt: '', cat: null, note: '', photo: null, lateDate: null, ticks: new Set(), open: new Set(), hideNotHome: false };
 function defaultTab() { return isAnya() ? 'log' : 'topay'; }
 const TABS = {
-  anya: [['log', 'Log', '<path d="M12 5v14M5 12h14"/>'], ['dad', 'Dad pays', '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>'], ['mine', 'Mini pays', '<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/>'], ['spend', 'Spend', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'], ['more', 'More', '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>']],
+  anya: [['log', 'Log', '<path d="M12 5v14M5 12h14"/>'], ['spend', 'My spend', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'], ['dad', 'Dad pays', '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>'], ['more', 'More', '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>']],
   dad: [['topay', 'To pay', '<path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/>'], ['paid', 'Paid', '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>'], ['more', 'More', '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>']]
 };
 function renderTabs() {
@@ -235,13 +235,13 @@ function renderTabs() {
   const n = toPay().length;
   t.innerHTML = TABS[isAnya() ? 'anya' : 'dad'].map(([id, label, path]) => `<button data-tab="${id}" class="${ui.tab === id ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>${label}${(id === 'topay' && n) ? `<span class="cnt">${n}</span>` : ''}</button>`).join('');
 }
-$('#tabs').addEventListener('click', (ev) => { const b = ev.target.closest('[data-tab]'); if (!b) return; ui.tab = b.dataset.tab; render(); $('#main').scrollTop = 0; });
+$('#tabs').addEventListener('click', (ev) => { const b = ev.target.closest('[data-tab]'); if (!b) return; ui.tab = b.dataset.tab; ui.allMine = false; render(); $('#main').scrollTop = 0; });
 
 function render() {
   document.documentElement.dataset.role = role() || 'none';
   if (!role()) { $('#view').innerHTML = welcomeView(); renderTabs(); return; }
   if (!ui.tab || !TABS[isAnya() ? 'anya' : 'dad'].some((t) => t[0] === ui.tab)) ui.tab = defaultTab();
-  const v = { log: logView, dad: anyaDadView, mine: mineView, spend: spendView, topay: toPayView, paid: paidView, more: moreView }[ui.tab];
+  const v = { log: logView, dad: anyaDadView, spend: spendView, topay: toPayView, paid: paidView, more: moreView }[ui.tab];
   $('#view').innerHTML = notHomeNote() + v();
   renderTabs();
   updateSyncUi();
@@ -328,21 +328,6 @@ function anyaDadView() {
   ${paidList(true)}
   <div class="syncLine" id="syncLine"></div>`;
 }
-// ---------- Anya: Mini pays ----------
-function mineView() {
-  const list = mineItems();
-  if (!list.length) return '<div class="t">Mini pays</div><div class="empty">Things you pay for yourself show here. They stay on this phone only.</div>';
-  const months = new Map();
-  list.forEach((i) => { const k = i.date.slice(0, 7); if (!months.has(k)) months.set(k, []); months.get(k).push(i); });
-  let h = '<div class="t">Mini pays</div><p class="note" style="padding-top:0">Only on this phone. Dad never sees these.</p>';
-  months.forEach((arr, k) => {
-    const d = parseDate(k + '-01');
-    h += `<div class="mon"><span>${d.toLocaleDateString('en-AU', { month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}</span><span>${money(sum(arr))}</span></div><div class="card">${arr.map((i) => itemRow(i)).join('')}</div>`;
-  });
-  return h;
-}
-
-
 // ---------- 1.2: What I spend (Anya's phone) ----------
 function rangeOf(kind, base) {
   const t = base || new Date(); t.setHours(0, 0, 0, 0);
@@ -352,24 +337,40 @@ function rangeOf(kind, base) {
   else start = new Date(t.getFullYear(), t.getMonth() - 2, 1);
   return { from: isoDate(start), to: isoDate(t), days: Math.round((t - start) / 86400000) + 1, start };
 }
-function spendIn(from, to) { return live().filter((i) => i.date >= from && i.date <= to); }
+// 1.4: only Anya's own (Mini pays) items. Dad pays has its own tab.
+function spendIn(from, to) { return mineItems().filter((i) => i.date >= from && i.date <= to); }
+function byMonth(list) {
+  const months = new Map();
+  list.forEach((i) => { const k = i.date.slice(0, 7); if (!months.has(k)) months.set(k, []); months.get(k).push(i); });
+  let h = '';
+  months.forEach((arr, k) => {
+    const d = parseDate(k + '-01');
+    h += `<div class="mon"><span>${d.toLocaleDateString('en-AU', { month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}</span><span>${money(sum(arr))}</span></div><div class="card">${arr.map((i) => itemRow(i)).join('')}</div>`;
+  });
+  return h;
+}
 function spendView() {
-  const r = rangeOf(ui.range), items = spendIn(r.from, r.to);
-  const dadT = sum(items.filter((i) => i.who === 'dad')), mineT = sum(items.filter((i) => i.who === 'mine')), tot = dadT + mineT;
+  if (ui.allMine) {
+    const all = mineItems();
+    return `<div class="sheetHead" style="margin:-4px 0 6px"><button class="textBtn l" data-act="allMine">‹ My spend</button><span></span><span style="width:60px"></span></div>
+    <div class="t">All my items</div>${all.length ? '<p class="note" style="padding-top:0">Tap one to change it.</p>' + byMonth(all) : '<div class="empty">Nothing yet.</div>'}`;
+  }
+  const r = rangeOf(ui.range), items = spendIn(r.from, r.to), tot = sum(items);
   const seg = [['week', 'Week'], ['month', 'Month'], ['3m', '3 months']].map(([v, l]) => `<button data-act="range" data-v="${v}" class="${ui.range === v ? 'onp' : ''}">${l}</button>`).join('');
   const label = ui.range === 'week' ? 'This week' : ui.range === 'month' ? r.start.toLocaleDateString('en-AU', { month: 'long' }) + ' so far' : 'Since ' + r.start.toLocaleDateString('en-AU', { day: 'numeric', month: 'long' });
-  let h = `<div class="t">What I spend</div><div class="seg" style="margin-bottom:14px">${seg}</div>
+  const allBtn = mineItems().length ? `<button class="btn plain" data-act="allMine" style="margin-top:14px">See all my items (${mineItems().length})</button>` : '';
+  let h = `<div class="t">My spend</div><div class="seg" style="margin-bottom:14px">${seg}</div>
   <div class="tot"><b>${money(tot)}</b><span>${esc(label)}${tot ? ' · ' + money(tot / r.days) + ' a day' : ''}</span></div>`;
-  if (!tot) return h + `<div class="empty">Nothing logged ${ui.range === 'week' ? 'this week' : ui.range === 'month' ? 'this month' : 'in the last 3 months'} yet. Everything you log, Dad pays and Mini pays, adds up here.</div>`;
-  h += `<div class="split"><span style="width:${dadT / tot * 100}%;background:var(--dadC)"></span><span style="width:${mineT / tot * 100}%;background:var(--mineC)"></span></div>
-  <div class="leg"><span><i class="sw" style="background:var(--dadC)"></i>Dad pays ${money(dadT)}</span><span><i class="sw" style="background:var(--mineC)"></i>Mini pays ${money(mineT)}</span></div>`;
+  if (!items.length) return h + `<div class="empty">Nothing logged as Mini pays ${ui.range === 'week' ? 'this week' : ui.range === 'month' ? 'this month' : 'in the last 3 months'} yet. What you pay for yourself adds up here.</div>` + allBtn;
   const by = new Map();
-  items.forEach((i) => { const k = i.cat; if (!by.has(k)) by.set(k, { d: 0, m: 0 }); by.get(k)[i.who === 'dad' ? 'd' : 'm'] += i.amt; });
-  const rows = [...by.entries()].sort((a, b) => (b[1].d + b[1].m) - (a[1].d + a[1].m));
-  const mx = rows.length ? rows[0][1].d + rows[0][1].m : 1;
-  h += '<div class="hd">By category</div><div class="card" style="padding:4px 12px">' + rows.map(([id, v]) => { const c = catById(id); return `<div class="cr"><span class="nm">${esc(c.emoji)} ${esc(c.name)}</span><span class="bar"><span style="width:${v.d / mx * 100}%;background:var(--dadC)"></span><span style="width:${v.m / mx * 100}%;background:var(--mineC)"></span></span><span class="v">${money(v.d + v.m)}</span></div>`; }).join('') + '</div>';
+  items.forEach((i) => by.set(i.cat, (by.get(i.cat) || 0) + i.amt));
+  const rows = [...by.entries()].sort((a, b) => b[1] - a[1]);
+  const mx = rows[0][1] || 1;
+  h += '<div class="hd">By category</div><div class="card" style="padding:4px 12px">' + rows.map(([id, v]) => { const c = catById(id); return `<div class="cr"><span class="nm">${esc(c.emoji)} ${esc(c.name)}</span><span class="bar"><span style="width:${v / mx * 100}%;background:var(--mineC)"></span></span><span class="v">${money(v)}</span></div>`; }).join('') + '</div>';
   h += '<div class="hd">' + (ui.range === '3m' ? 'Each month' : ui.range === 'week' ? 'Compared with last week' : 'Compared with last month') + '</div><p class="note" style="padding-top:2px;font-size:15px;color:var(--text)">' + compareLine(r, tot) + '</p>';
-  return h;
+  if (ui.range === '3m') h += '<div class="hd">Items <span style="text-transform:none;letter-spacing:0">Tap one to change it</span></div>' + byMonth(items);
+  else h += `<div class="hd">Items ${ui.range === 'week' ? 'this week' : 'this month'} <span style="text-transform:none;letter-spacing:0">Tap one to change it</span></div><div class="card">${items.map((i) => itemRow(i)).join('')}</div>`;
+  return h + allBtn;
 }
 function compareLine(r, tot) {
   if (ui.range === '3m') {
@@ -382,7 +383,7 @@ function compareLine(r, tot) {
   const prevEnd = new Date(prevStart); prevEnd.setDate(prevEnd.getDate() + r.days - 1);
   const before = sum(spendIn(isoDate(prevStart), isoDate(prevEnd)));
   const when = ui.range === 'week' ? 'last week' : prevStart.toLocaleDateString('en-AU', { month: 'long' });
-  if (!before && !live().some((i) => i.date < isoDate(r.start))) return 'Nothing logged before this to compare with yet.';
+  if (!before && !mineItems().some((i) => i.date < isoDate(r.start))) return 'Nothing logged before this to compare with yet.';
   const diff = tot - before;
   if (Math.abs(diff) < 50) return 'About the same as the same days ' + (ui.range === 'week' ? 'last week' : 'in ' + when) + ' (' + money(before) + ').';
   return money(Math.abs(diff)) + (diff < 0 ? ' less' : ' more') + ' than the same days ' + (ui.range === 'week' ? 'last week' : 'in ' + when) + ' (' + money(before) + ').';
@@ -615,7 +616,7 @@ function moreView() {
 }
 function helpSheet() {
   openSheet(`<div class="sheetHead"><span style="width:60px"></span><b>How to use</b><button class="textBtn r" data-act="close">Done</button></div>
-  <div class="sheetText"><b>Anya</b><br>Type the amount, tap a category, then tap <b>Dad pays</b> or <b>Mini pays</b>. That saves it with today's date and time. Add a note or a receipt photo first if you like.<br><br>Forgot one? Tap <b>Add a forgotten one</b>, pick the day, then save it the same way.<br><br>Changed your mind? On the Dad pays or Mini pays tab, tap the item to change it, move it, or delete it. Once Dad has marked an item paid it is locked.<br><br>New category: tap <b>+ New</b> at the end of the categories.<br><br>The <b>Spend</b> tab adds up everything you log (Dad pays and Mini pays) for this week, this month or the last 3 months, by category.<br><br><b>Backup</b>: once a day everything is copied to Dad's Google Sheet by itself. On a new phone, connect with a fresh invitation from Dad and your items come back on their own (or tap More > Bring back from Dad's backup).<br><br><b>Dad</b><br>To pay shows everything Anya saved as Dad pays, with the total. Send the money, tick the items (or Tick all), then tap <b>Mark paid</b>. They move to Paid as one payment, and Anya sees them as paid. Undo is offered straight after.<br><br>Anya's backup: More > Save Anya's backup to OneDrive gives you a file with all her items and receipts. Save it to your OneDrive now and then.</div>`);
+  <div class="sheetText"><b>Anya</b><br>Type the amount, tap a category, then tap <b>Dad pays</b> or <b>Mini pays</b>. That saves it with today's date and time. Add a note or a receipt photo first if you like.<br><br>Forgot one? Tap <b>Add a forgotten one</b>, pick the day, then save it the same way.<br><br>Changed your mind? On My spend or Dad pays, tap the item to change it, move it, or delete it. Once Dad has marked an item paid it is locked.<br><br>New category: tap <b>+ New</b> at the end of the categories.<br><br><b>My spend</b> adds up what you pay for yourself (Mini pays) for this week, this month or the last 3 months, by category, with the items underneath. <b>Dad pays</b> shows what Dad still owes you and what he has paid.<br><br><b>Backup</b>: once a day everything is copied to Dad's Google Sheet by itself. On a new phone, connect with a fresh invitation from Dad and your items come back on their own (or tap More > Bring back from Dad's backup).<br><br><b>Dad</b><br>To pay shows everything Anya saved as Dad pays, with the total. Send the money, tick the items (or Tick all), then tap <b>Mark paid</b>. They move to Paid as one payment, and Anya sees them as paid. Undo is offered straight after.<br><br>Anya's backup: More > Save Anya's backup to OneDrive gives you a file with all her items and receipts. Save it to your OneDrive now and then.</div>`);
 }
 
 // ---------- version 1.1: the number on Dad's icon ----------
@@ -789,6 +790,7 @@ const ACTS = {
   pickRole(el) { db.meta.role = el.dataset.role; saveDb(true); writeSwCfg(); closeSheet(); ui.tab = ''; render(); },
   help() { helpSheet(); },
   range(el) { ui.range = el.dataset.v; render(); },
+  allMine() { ui.allMine = !ui.allMine; render(); $('#main').scrollTop = 0; },
   badgeOn() { badgeOn(); },
   badgeOff() { badgeOff(); },
   badgeTest() { badgeTest(); }
