@@ -169,7 +169,7 @@ html[data-theme="light"]{--dadC:#90caf9;--mineC:#f48fb1}
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VERSION = '1.2.0, 16 Dec 2026';
+const VERSION = '1.3.0, 17 Dec 2026';
 const DBKEY = 'mySpend.db', THEMEKEY = 'mySpend.theme';
 const $ = (s) => document.querySelector(s);
 const now = () => Date.now();
@@ -246,6 +246,7 @@ function render() {
   renderTabs();
   updateSyncUi();
   setBadge();
+  if (ui.tab === 'more' && !isAnya() && syncCfg() && !(anyaBk && now() - anyaBk.t < 60000)) loadAnyaBkInfo();
 }
 function standalone() { return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; }
 function notHomeNote() {
@@ -568,7 +569,6 @@ function moveCat(id, dir) {
 // ---------- More ----------
 function moreView() {
   const cfg = syncCfg(), t = theme();
-  const mine = mineItems().length;
   return `<div class="t">More</div>
   <div class="mhead">Appearance</div>
   <div class="seg">${[['dark', 'Dark'], ['light', 'Light'], ['auto', 'Match phone']].map(([v, l]) => `<button data-act="theme" data-v="${v}" class="${t === v ? (isAnya() ? 'onp' : 'on') : ''}">${l}</button>`).join('')}</div>
@@ -581,16 +581,33 @@ function moreView() {
       <button class="row" data-act="stopSync"><span style="color:var(--danger)">Stop syncing on this phone</span></button>`
       : `<button class="row" data-act="syncSetup"><span>Set up sync</span><span class="v">›</span></button>`}
   </div>
-  <p class="note">${isAnya() ? 'Only your Dad pays items, the payments and the categories go to Dad. Mini pays items never leave this phone.' : 'Dad pays items, payments and categories are kept in your Google Sheet. Anya\'s Mini pays items never come here.'}</p>
+  <p class="note">${isAnya() ? 'Your Dad pays items, the payments and the categories sync with Dad. Mini pays items only go into the daily backup (below).' : 'Dad pays items, payments and categories are kept in your Google Sheet. Anya\'s Mini pays items never show on your phone; they are only in her backup.'}</p>
   ${isAnya() ? '' : badgeSection()}
   <div class="mhead">Categories</div>
   <div class="card"><button class="row" data-act="cats"><span>Add, rename, hide or reorder</span><span class="v">${liveCats().length} ›</span></button></div>
-  <div class="mhead">Backup</div>
+  ${isAnya() ? `<div class="mhead">Backup</div>
+  <div class="card">
+    <div class="row"><span id="bkStatus">${esc(bkStatus())}</span></div>
+    ${syncCfg() ? `<button class="row" data-act="bkNow"><span>Back up now</span><span class="v">›</span></button>
+    <button class="row" data-act="bkRestore"><span>Bring back from Dad's backup</span><span class="v">›</span></button>` : ''}
+  </div>
+  <p class="note">Once a day, everything you log (Mini pays too) is copied to Dad's Google Sheet, so a new phone can get it all back. Dad can see this backup.</p>
+  <div class="card">
+    <button class="row" data-act="backup"><span>Save a backup file</span><span class="v">›</span></button>
+    <button class="row" data-act="restore"><span>Restore from a file</span><span class="v">›</span></button>
+  </div>
+  <p class="note">Restoring adds what's missing and never deletes.</p>` : `<div class="mhead">Anya's backup</div>
+  <div class="card">
+    ${syncCfg() ? `<div class="row"><span id="anyaBk">${esc(anyaBkText())}</span></div>
+    <button class="row" data-act="anyaBackup"><span>Save Anya's backup to OneDrive</span><span class="v">›</span></button>` : '<div class="row"><span>Set up sync first.</span></div>'}
+  </div>
+  <p class="note">Anya's phone backs itself up to your Google Sheet once a day. Save a copy to OneDrive now and then, say once a month.</p>
+  <div class="mhead">Backup of this phone</div>
   <div class="card">
     <button class="row" data-act="backup"><span>Save a backup to OneDrive</span><span class="v">›</span></button>
     <button class="row" data-act="restore"><span>Restore from a backup</span><span class="v">›</span></button>
   </div>
-  <p class="note">${isAnya() ? `Your Mini pays items (${mine}) are only on this phone, so save a backup now and then. ` : ''}Use the share sheet and pick OneDrive. Restoring adds what's missing and never deletes.</p>
+  <p class="note">Use the share sheet and pick OneDrive. Restoring adds what's missing and never deletes. Anya's Mini pays items are never added to this phone.</p>`}
   <div class="mhead">This phone</div>
   <div class="card"><button class="row" data-act="changeRole"><span>This is ${isAnya() ? "Anya's" : "Dad's"} phone</span><span class="v">Change ›</span></button>
   <button class="row" data-act="help"><span>How to use</span><span class="v">›</span></button></div>
@@ -598,7 +615,7 @@ function moreView() {
 }
 function helpSheet() {
   openSheet(`<div class="sheetHead"><span style="width:60px"></span><b>How to use</b><button class="textBtn r" data-act="close">Done</button></div>
-  <div class="sheetText"><b>Anya</b><br>Type the amount, tap a category, then tap <b>Dad pays</b> or <b>Mini pays</b>. That saves it with today's date and time. Add a note or a receipt photo first if you like.<br><br>Forgot one? Tap <b>Add a forgotten one</b>, pick the day, then save it the same way.<br><br>Changed your mind? On the Dad pays or Mini pays tab, tap the item to change it, move it, or delete it. Once Dad has marked an item paid it is locked.<br><br>New category: tap <b>+ New</b> at the end of the categories.<br><br>The <b>Spend</b> tab adds up everything you log (Dad pays and Mini pays) for this week, this month or the last 3 months, by category.<br><br><b>Dad</b><br>To pay shows everything Anya saved as Dad pays, with the total. Send the money, tick the items (or Tick all), then tap <b>Mark paid</b>. They move to Paid as one payment, and Anya sees them as paid. Undo is offered straight after.</div>`);
+  <div class="sheetText"><b>Anya</b><br>Type the amount, tap a category, then tap <b>Dad pays</b> or <b>Mini pays</b>. That saves it with today's date and time. Add a note or a receipt photo first if you like.<br><br>Forgot one? Tap <b>Add a forgotten one</b>, pick the day, then save it the same way.<br><br>Changed your mind? On the Dad pays or Mini pays tab, tap the item to change it, move it, or delete it. Once Dad has marked an item paid it is locked.<br><br>New category: tap <b>+ New</b> at the end of the categories.<br><br>The <b>Spend</b> tab adds up everything you log (Dad pays and Mini pays) for this week, this month or the last 3 months, by category.<br><br><b>Backup</b>: once a day everything is copied to Dad's Google Sheet by itself. On a new phone, connect with a fresh invitation from Dad and your items come back on their own (or tap More > Bring back from Dad's backup).<br><br><b>Dad</b><br>To pay shows everything Anya saved as Dad pays, with the total. Send the money, tick the items (or Tick all), then tap <b>Mark paid</b>. They move to Paid as one payment, and Anya sees them as paid. Undo is offered straight after.<br><br>Anya's backup: More > Save Anya's backup to OneDrive gives you a file with all her items and receipts. Save it to your OneDrive now and then.</div>`);
 }
 
 // ---------- version 1.1: the number on Dad's icon ----------
@@ -762,6 +779,11 @@ const ACTS = {
   },
   cats2() { catsSheet(); },
   backup() { backup(); },
+  bkNow() { autoBackup(true); const el = $('#bkStatus'); if (el) el.textContent = 'Backing up…'; },
+  bkRestore() { openSheet(`<div class="sheetHead"><button class="textBtn l" data-act="close">Cancel</button><b>Bring back from Dad's backup</b><span style="width:60px"></span></div><p class="sheetText">This adds anything from your last backup that isn't on this phone, with its receipts. Nothing on this phone is deleted or changed back.</p><button class="btn pink" data-act="doBkRestore">Bring back my items</button>`); },
+  doBkRestore(el) { restoreFromDad(el); },
+  anyaBackup(el) { getAnyaBackup(el); },
+  shareAnyaFile() { shareAnyaFile(); },
   restore() { $('#fileIn').click(); },
   changeRole() { openSheet(`<div class="sheetHead"><button class="textBtn l" data-act="close">Cancel</button><b>Whose phone is this?</b><span style="width:60px"></span></div><button class="btn pink" data-act="pickRole" data-role="anya">Anya's phone</button><button class="btn" data-act="pickRole" data-role="dad">Dad's phone</button><p class="note">Anya's phone opens on the Log. Dad's phone opens on To pay.</p>`); },
   pickRole(el) { db.meta.role = el.dataset.role; saveDb(true); writeSwCfg(); closeSheet(); ui.tab = ''; render(); },
@@ -952,7 +974,7 @@ async function syncNow(manual, hidden) {
     cfg.cursor = Number(res.cursor) || cfg.cursor; cfg.last = now();
     saveDb(true); setSyncState('ok');
     if (changed) safeRender();
-    if (!hidden) photoPump();
+    if (!hidden) { photoPump(); autoBackup(); }
     if (refused.length && isAnya()) toast(`Dad had already paid ${money(refused[0].amt)} ${catById(refused[0].cat).name}, so your change wasn't kept.`);
     else if (manual) toast(changed ? `Synced. ${plural(changed, 'change')} brought in.` : 'Synced. Everything is up to date.');
   } else {
@@ -992,6 +1014,7 @@ async function connectSync(text) {
   }
   if (!role()) db.meta.role = p.role || 'dad';
   db.meta.sync = { url: p.url, key, cursor: 0, last: 0 };
+  db.meta.bk = {};
   writeSwCfg();
   db.items.concat(db.pays, db.cats).forEach((r) => { delete r.su; });
   saveDb(true);
@@ -1040,33 +1063,169 @@ setInterval(() => {
 async function backup() {
   const photos = [];
   try { const used = new Set(live().map((i) => i.photo).filter(Boolean)); for (const r of await photoAllLocal()) if (used.has(r.id)) photos.push({ id: r.id, data: r.data }); } catch (e) {}
-  const data = { app: 'my-spend', v: 1, saved: new Date().toISOString(), items: db.items.map(stripLocal), pays: db.pays.map(stripLocal), cats: db.cats.map(stripLocal), photos };
+  const data = { app: 'my-spend', v: 1, from: role(), saved: new Date().toISOString(), items: db.items.map(stripLocal), pays: db.pays.map(stripLocal), cats: db.cats.map(stripLocal), photos };
   const name = 'My-Spend-backup-' + today() + '.json';
   const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   toast('Backup saved as ' + name + '.');
 }
+// Adds what a backup has that this phone doesn't, and newer versions of what it has. Never deletes.
+// Dad's phone leaves out Anya's Mini pays items. fromSheet: records Google already has are marked as synced.
+async function mergeBackup(data, photos, fromSheet) {
+  let added = 0, updated = 0;
+  for (const [list, kind] of [['items', 'item'], ['pays', 'pay'], ['cats', 'cat']]) {
+    for (const raw of (Array.isArray(data[list]) ? data[list] : [])) {
+      const r = sanitize(kind, raw); if (!r) continue;
+      if (kind === 'item' && r.who === 'mine' && !isAnya()) continue;
+      const mine = db[list].find((x) => x.id === r.id);
+      if (!mine) { if (fromSheet && !(kind === 'item' && r.who === 'mine')) r.su = r.updated; db[list].push(r); if (!r.deleted) added++; }
+      else if (r.updated > (mine.updated || 0)) { const su = mine.su; for (const k of Object.keys(mine)) delete mine[k]; Object.assign(mine, r); if (su !== undefined) mine.su = su; updated++; }
+    }
+  }
+  for (const p of (Array.isArray(photos) ? photos : [])) if (p && PHOTO_RE.test(p.id) && B64_RE.test(p.data || '') && !(await photoGetLocal(p.id).catch(() => null))) await photoPutLocal({ id: p.id, data: p.data, up: false });
+  return { added, updated };
+}
+const restoredText = (r) => r.added || r.updated ? `Restored: ${r.added === 1 ? '1 entry' : r.added + ' entries'} added${r.updated ? ', ' + plural(r.updated, 'change') + ' brought in' : ''}.` : 'Nothing new in that backup.';
 $('#fileIn').addEventListener('change', async () => {
   const f = $('#fileIn').files[0]; $('#fileIn').value = '';
   if (!f) return;
   try {
     const data = JSON.parse(await f.text());
     if (!data || data.app !== 'my-spend') throw new Error('not ours');
-    let added = 0, updated = 0;
-    for (const [list, kind] of [['items', 'item'], ['pays', 'pay'], ['cats', 'cat']]) {
-      for (const raw of (Array.isArray(data[list]) ? data[list] : [])) {
-        const r = sanitize(kind, raw); if (!r) continue;
-        const mine = db[list].find((x) => x.id === r.id);
-        if (!mine) { db[list].push(r); added++; }
-        else if (r.updated > (mine.updated || 0)) { const su = mine.su; for (const k of Object.keys(mine)) delete mine[k]; Object.assign(mine, r); if (su !== undefined) mine.su = su; updated++; }
-      }
-    }
-    for (const p of (Array.isArray(data.photos) ? data.photos : [])) if (p && PHOTO_RE.test(p.id) && B64_RE.test(p.data || '') && !(await photoGetLocal(p.id).catch(() => null))) await photoPutLocal({ id: p.id, data: p.data, up: false });
+    const r = await mergeBackup(data, data.photos, false);
     saveDb(); render();
-    toast(added || updated ? `Restored: ${plural(added, 'entry')} added${updated ? ', ' + plural(updated, 'change') + ' brought in' : ''}.`.replace('entrys', 'entries') : 'Nothing new in that backup.');
+    toast(restoredText(r));
   } catch (e) { toast("That file isn't a My Spend backup."); }
 });
+
+// ---------- version 1.3: Anya's automatic backup to Dad's Google Sheet ----------
+// Once a day, after a sync, Anya's phone sends everything (Mini pays too, without receipts) to the Backup tab,
+// then any Mini pays receipts Google doesn't have yet. Before the first one on a phone, it first brings back
+// what an earlier backup holds, so a new, empty phone never sends an empty backup over a good one.
+const BACKUP_EVERY = 20 * 3600000;
+let bkBusy = false;
+const bkState = () => db.meta.bk || (db.meta.bk = {});
+function backupData() { return { app: 'my-spend', v: 1, from: role(), saved: new Date().toISOString(), items: db.items.map(stripLocal), pays: db.pays.map(stripLocal), cats: db.cats.map(stripLocal) }; }
+async function bkPhotoFetch(cfg, ids) {
+  const out = [];
+  for (let i = 0; i < ids.length; i += 4) {
+    const res = await callSync(cfg.url, { action: 'backupPhotoGet', key: cfg.key, ids: ids.slice(i, i + 4) });
+    if (!res.ok) break;
+    (Array.isArray(res.photos) ? res.photos : []).forEach((p) => { if (p && PHOTO_RE.test(p.id) && typeof p.data === 'string' && B64_RE.test(p.data)) out.push(p); });
+  }
+  return out;
+}
+// Bring back items from Dad's backup (Anya's phone). Returns {added, updated} or null if Google couldn't be reached.
+async function sheetRestore() {
+  const cfg = syncCfg(); if (!cfg) return null;
+  const res = await callSync(cfg.url, { action: 'backupGet', key: cfg.key });
+  if (!res.ok) return res.error === 'badaction' ? { added: 0, updated: 0, old: true } : null;
+  if (!res.data) return { added: 0, updated: 0, none: true };
+  let data; try { data = JSON.parse(res.data); } catch (e) { return { added: 0, updated: 0 }; }
+  const want = new Set(); (Array.isArray(data.items) ? data.items : []).forEach((i) => { if (i && i.who === 'mine' && !i.deleted && i.photo) want.add(i.photo); });
+  const missing = [];
+  for (const id of (Array.isArray(res.photos) ? res.photos : [])) if (want.has(id) && !(await photoGetLocal(id).catch(() => null))) missing.push(id);
+  const photos = await bkPhotoFetch(cfg, missing);
+  const r = await mergeBackup(data, photos, true);
+  saveDb(); safeRender();
+  return r;
+}
+async function autoBackup(force) {
+  const cfg = syncCfg(), bk = bkState();
+  if (!cfg || !isAnya() || bkBusy) return;
+  if (!force && bk.at && now() - bk.at < BACKUP_EVERY) return;
+  bkBusy = true;
+  try {
+    if (!bk.checked) {
+      const r = await sheetRestore();
+      if (!r || syncCfg() !== cfg) return;
+      if (r.old) { bk.err = 'old'; saveDb(true); return; }
+      bk.checked = true; saveDb(true);
+      if (r.added) toast(`Brought back ${r.added === 1 ? '1 entry' : r.added + ' entries'} from Dad's backup.`);
+    }
+    const res = await callSync(cfg.url, { action: 'backupPut', key: cfg.key, data: JSON.stringify(backupData()) });
+    if (syncCfg() !== cfg) return;
+    if (!res.ok) { bk.err = res.error === 'badaction' ? 'old' : res.error; saveDb(true); if (force) toast(bkErrText(bk.err)); return; }
+    for (const id of (Array.isArray(res.need) ? res.need : [])) {
+      const rec = await photoGetLocal(id).catch(() => null); if (!rec) continue;
+      const pr = await callSync(cfg.url, { action: 'backupPhotoPut', key: cfg.key, id, data: rec.data });
+      if (!pr.ok || syncCfg() !== cfg) { bk.err = pr.error || 'network'; saveDb(true); if (force) toast(bkErrText(bk.err)); return; }
+    }
+    bk.at = now(); bk.err = ''; saveDb(true);
+    if (force) toast('Backed up to Dad.');
+  } finally { bkBusy = false; if (ui.tab === 'more') safeRender(); }
+}
+function bkErrText(err) {
+  if (err === 'old') return "Dad's Google script needs the new version (2.2) before backups can work.";
+  if (err === 'offline' || err === 'network') return "Couldn't reach Google just now. It will try again next time.";
+  return 'The backup didn\'t finish (' + err + '). It will try again next time.';
+}
+function bkStatus() {
+  const bk = bkState();
+  if (!syncCfg()) return 'Backups to Dad start once sync is set up.';
+  if (bk.err === 'old') return bkErrText('old');
+  if (bkBusy) return 'Backing up…';
+  if (bk.at) return 'Last backed up to Dad ' + ago(bk.at) + '.';
+  return 'Not backed up yet. It happens by itself after the next sync.';
+}
+async function restoreFromDad(el) {
+  if (el.disabled) return;
+  el.disabled = true; el.textContent = 'Getting Dad\'s backup…';
+  const r = await sheetRestore();
+  closeSheet();
+  if (!r) { toast("Couldn't reach Google just now. Try again in a moment."); return; }
+  if (r.old) { toast(bkErrText('old')); return; }
+  if (r.none) { toast('There is no backup in Dad\'s Google Sheet yet.'); return; }
+  bkState().checked = true; saveDb(true);
+  toast(r.added || r.updated ? restoredText(r) : 'Everything in Dad\'s backup is already on this phone.');
+}
+// Dad's phone: the time of Anya's last backup, and saving it as a file for OneDrive.
+let anyaBk = null, anyaFile = null, anyaBkBusy = false;
+async function loadAnyaBkInfo() {
+  const cfg = syncCfg(); if (!cfg || isAnya() || anyaBkBusy) return;
+  anyaBkBusy = true;
+  const res = await callSync(cfg.url, { action: 'backupInfo', key: cfg.key });
+  anyaBkBusy = false;
+  anyaBk = res.ok ? res : { err: res.error === 'badaction' ? 'old' : res.error };
+  anyaBk.t = now();
+  const el = $('#anyaBk'); if (el) el.textContent = anyaBkText();
+}
+function anyaBkText() {
+  if (!anyaBk) return 'Checking…';
+  if (anyaBk.err === 'old') return 'Update the Google script to version 2.2 first.';
+  if (anyaBk.err) return "Couldn't reach Google just now.";
+  if (!anyaBk.saved) return 'No backup from Anya yet.';
+  return 'Last one ' + ago(anyaBk.saved) + ': ' + plural(anyaBk.mine || 0, 'Mini pays item') + ', ' + plural(anyaBk.receipts || 0, 'receipt') + '.';
+}
+async function getAnyaBackup(el) {
+  const cfg = syncCfg(); if (!cfg || el.disabled) return;
+  el.disabled = true; const label = el.innerHTML; el.innerHTML = '<span>Getting Anya\'s backup…</span>';
+  try {
+    const res = await callSync(cfg.url, { action: 'backupGet', key: cfg.key });
+    if (!res.ok) { toast(res.error === 'badaction' ? 'Update the Google script to version 2.2 first.' : syncErrorText(res.error)); return; }
+    if (!res.data) { toast('There is no backup from Anya yet.'); return; }
+    const data = JSON.parse(res.data);
+    const photos = await bkPhotoFetch(cfg, Array.isArray(res.photos) ? res.photos : []);
+    // Add the Dad pays receipts this phone already has, so the file holds everything.
+    try { const have = new Set(photos.map((p) => p.id)), used = new Set((data.items || []).map((i) => i.photo).filter(Boolean)); for (const r of await photoAllLocal()) if (used.has(r.id) && !have.has(r.id)) photos.push({ id: r.id, data: r.data }); } catch (e) {}
+    data.photos = photos;
+    const day = res.saved ? isoDate(new Date(res.saved)) : today();
+    anyaFile = new File([JSON.stringify(data)], 'Anya-My-Spend-backup-' + day + '.json', { type: 'application/json' });
+    const mine = (data.items || []).filter((i) => i.who === 'mine' && !i.deleted).length;
+    openSheet(`<div class="sheetHead"><button class="textBtn l" data-act="close">Cancel</button><b>Anya's backup</b><span style="width:60px"></span></div>
+    <p class="sheetText">Saved ${esc(res.saved ? ago(res.saved) : 'recently')}. It has ${plural(mine, 'Mini pays item')}, all her Dad pays items and ${plural(photos.length, 'receipt')}.<br><br>Tap below, then pick <b>Save to Files</b> and choose your OneDrive folder (on the PC it goes to Downloads).</p>
+    <button class="btn" data-act="shareAnyaFile">Save ${esc(anyaFile.name)}</button>
+    <p class="note">If Anya ever needs it, she can open My Spend on her new phone and use More > Restore from a file, but More > Bring back from Dad's backup is easier.</p>`);
+  } catch (e) { toast("That backup couldn't be read. Try again after Anya's next one."); }
+  finally { el.disabled = false; el.innerHTML = label; }
+}
+async function shareAnyaFile() {
+  if (!anyaFile) return;
+  if (navigator.canShare && navigator.canShare({ files: [anyaFile] })) { try { await navigator.share({ files: [anyaFile] }); closeSheet(); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(anyaFile); a.download = anyaFile.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  closeSheet(); toast('Saved as ' + anyaFile.name + '.');
+}
 
 // ---------- appearance ----------
 function theme() { try { return localStorage.getItem(THEMEKEY) || 'dark'; } catch (e) { return 'dark'; } }
