@@ -25,8 +25,6 @@ html[data-role="anya"]{--accent:var(--pinkLine);--selBg:var(--pinkSel);--selLine
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;touch-action:manipulation}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 input,textarea,select{font:inherit;color:var(--text)}
-#loading{position:fixed;inset:0;background:#0e1014;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:100;color:#eef0f4;font-weight:700;font-size:20px}
-#loading .lg{width:84px;height:84px;border-radius:20px;background:#f8bbd0;display:flex;align-items:center;justify-content:center}
 #main{position:fixed;left:0;right:0;top:0;bottom:calc(64px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 8px) 16px 24px}
 #main.noTabs{bottom:0}
 .wrap{max-width:520px;margin:0 auto}
@@ -157,9 +155,34 @@ html[data-theme="light"]{--dadC:#90caf9;--mineC:#f48fb1}
 .notHome{background:rgba(248,81,73,.15);border:1px solid var(--danger);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:8px;display:flex;gap:10px;align-items:center;line-height:1.35}
 .notHome button{color:var(--text2);font-size:20px}
 </style>
+<script>/* starter screen: use the app's own Dark / Light / Match phone setting before anything else draws */
+(function(){try{var t=localStorage.getItem('mySpend.theme')||'dark';document.documentElement.dataset.theme=t;
+var dk=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);if(!dk)document.getElementById('themeColor').setAttribute('content','#f5f6f8');}catch(e){}})();</script>
+<style id="splashCss">
+/* Starter screen (1.5.0). Colours come from the app's own theme variables. */
+#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+ transition:opacity .3s ease;cursor:pointer;-webkit-user-select:none;user-select:none;padding-bottom:6vh}
+#splash.out{opacity:0;pointer-events:none}
+#splash .sp-ic{width:108px;height:108px;border-radius:24px;display:block;
+ box-shadow:0 0 42px 12px rgba(244,143,177,.34);animation:spIn .35s ease-out both,spGlow 2.4s ease-in-out .35s infinite}
+#splash .sp-nm{font-size:25px;font-weight:700;margin-top:22px;letter-spacing:.2px;animation:spIn .35s ease-out .05s both}
+#splash .sp-cr{position:absolute;left:0;right:0;bottom:calc(42px + env(safe-area-inset-bottom));text-align:center;animation:spFade .4s ease-out .15s both}
+#splash .sp-ln{width:40px;height:2px;border-radius:1px;background:var(--line2);margin:0 auto 11px}
+#splash .sp-by{display:block;font-size:10px;letter-spacing:4px;color:var(--text2);margin-bottom:6px;padding-left:4px}
+#splash .sp-j{font-size:14px;letter-spacing:5px;font-weight:600;padding-left:5px;white-space:pre}
+@keyframes spIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@keyframes spFade{from{opacity:0}to{opacity:1}}
+@keyframes spGlow{50%{box-shadow:0 0 56px 18px rgba(244,143,177,.5)}}
+@media (prefers-reduced-motion:reduce){#splash *{animation:none!important}}
+</style>
 </head>
 <body>
-<div id="loading"><div class="lg"><svg width="60" height="60" viewBox="0 0 100 100"><path d="M27 16h46v68l-7.6-5-7.7 5-7.7-5-7.7 5-7.6-5-7.7 5z" fill="#fff"/><text x="50" y="58" font-family="-apple-system,Inter,sans-serif" font-weight="800" font-size="34" text-anchor="middle" fill="#e0568f">$</text></svg></div>My Spend</div>
+<div id="splash" role="img" aria-label="My Spend, by J-14 Projects">
+  <img class="sp-ic" src="icon-512.png" alt="">
+  <div class="sp-nm">My Spend</div>
+  <div class="sp-cr"><div class="sp-ln"></div><span class="sp-by">BY</span><span class="sp-j">J-14  PROJECTS</span></div>
+</div>
 <main id="main"><div class="wrap" id="view"></div></main>
 <nav id="tabs" hidden></nav>
 <div id="sheetWrap" hidden><div id="sheet"></div></div>
@@ -169,7 +192,7 @@ html[data-theme="light"]{--dadC:#90caf9;--mineC:#f48fb1}
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <script>
 'use strict';
-const VERSION = '1.4.0, 17 Dec 2026';
+const VERSION = '1.5.0, 19 Dec 2026';
 const DBKEY = 'mySpend.db', THEMEKEY = 'mySpend.theme';
 const $ = (s) => document.querySelector(s);
 const now = () => Date.now();
@@ -1241,9 +1264,18 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', app
 
 const ICON_SVG = '<svg viewBox="0 0 100 100" width="100%" height="100%"><rect width="100" height="100" fill="#f8bbd0"/><path d="M27 16h46v68l-7.6-5-7.7 5-7.7-5-7.7 5-7.6-5-7.7 5z" fill="#fff"/><text x="50" y="58" font-family="-apple-system,Inter,sans-serif" font-weight="800" font-size="34" text-anchor="middle" fill="#e0568f">$</text><rect x="35" y="66" width="30" height="3.5" rx="1.7" fill="#f3c6d8"/><rect x="35" y="26" width="30" height="3.5" rx="1.7" fill="#f3c6d8"/></svg>';
 
+// ---------- starter screen (1.5.0): at least 2.4 s from launch, then a 0.3 s fade; a tap skips it ----------
+function hideSplash() {
+  const s = document.getElementById('splash'); if (!s || s.dataset.going) return;
+  s.dataset.going = '1';
+  const go = () => { if (s.classList.contains('out')) return; s.classList.add('out'); setTimeout(() => { s.remove(); const c = document.getElementById('splashCss'); if (c) c.remove(); }, 320); };
+  s.addEventListener('click', go);
+  setTimeout(go, Math.max(0, 2100 - performance.now()));
+}
+
 // ---------- start ----------
 loadDb(); applyTheme(); render(); writeSwCfg();
-$('#loading').remove();
+hideSplash();
 if (syncCfg()) syncNow();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
